@@ -299,7 +299,7 @@ class AppStrings {
       isPt ? 'Peso saudável' : 'Healthy weight';
 
   String get planHighlightHealthyWeightDescription =>
-      isPt ? 'Peso alvo recomendado' : 'Recommended target weight';
+      isPt ? 'Intervalo saudável recomendado' : 'Recommended healthy range';
 
   String get bmiUnderweight => isPt ? 'Abaixo do peso' : 'Underweight';
 
@@ -335,13 +335,22 @@ class AppStrings {
   String get aiSheetHint =>
       isPt ? 'Ex.: frango, lactose, banana...' : 'Eg: chicken, lactose, banana...';
 
+  String get aiSheetCategoriesTitle =>
+      isPt ? 'Categorias rápidas' : 'Quick categories';
+
+  String get aiSheetCategoriesSubtitle => isPt
+      ? 'Seleciona categorias comuns para evitar rapidamente.'
+      : 'Select common categories to avoid instantly.';
+
+  String get aiCategoryFruits => isPt ? 'Frutas' : 'Fruits';
+
   String get aiCancelButton => isPt ? 'Cancelar' : 'Cancel';
 
   String get aiApplyButton => isPt ? 'Aplicar' : 'Apply';
 
   String get aiInputValidation => isPt
-      ? 'Adiciona pelo menos uma preferência para continuar.'
-      : 'Add at least one preference to continue.';
+      ? 'Adiciona pelo menos uma preferência ou categoria para continuar.'
+      : 'Add at least one preference or category to continue.';
 
   String aiSnackApplied(Set<String> matched) => isPt
       ? 'Plano atualizado para evitar: ${_formatList(matched)}.'
@@ -354,6 +363,62 @@ class AppStrings {
   String get aiSnackCleared => isPt
       ? 'Reverteste para o plano original.'
       : 'Reverted to the original plan.';
+
+  String get surveyTitle => isPt
+      ? 'Personaliza o teu plano alimentar'
+      : 'Personalise your meal plan';
+
+  String get surveySubtitle => isPt
+      ? 'Responde a três perguntas rápidas para ajustarmos o plano aos teus hábitos.'
+      : 'Answer three quick questions so we can adapt the plan to your habits.';
+
+  String get surveyPantryQuestion => isPt
+      ? 'O que descreve melhor a tua despensa?'
+      : 'What best describes your pantry?';
+
+  String get surveyPantryStaples => isPt
+      ? 'Básicos do dia a dia (arroz, massa, enlatados)'
+      : 'Everyday staples (rice, pasta, canned goods)';
+
+  String get surveyPantryFresh => isPt
+      ? 'Produtos frescos e proteínas magras'
+      : 'Fresh produce and lean proteins';
+
+  String get surveyPantryPlant => isPt
+      ? 'Opções à base de plantas e integrais'
+      : 'Plant-based and wholefood options';
+
+  String get surveyProteinQuestion => isPt
+      ? 'Qual é a tua preferência principal de proteína?'
+      : 'What is your main protein preference?';
+
+  String get surveyProteinPoultry => isPt
+      ? 'Frango e peru'
+      : 'Chicken and turkey';
+
+  String get surveyProteinFish => isPt
+      ? 'Peixe e marisco'
+      : 'Fish and seafood';
+
+  String get surveyProteinVegetarian => isPt
+      ? 'Vegetariano/sem carne'
+      : 'Vegetarian / meat-free';
+
+  String get surveyExtrasQuestion => isPt
+      ? 'Há algo que queres evitar?'
+      : 'Anything else you would like to avoid?';
+
+  String get surveyExtrasHint => isPt
+      ? 'Escolhe as categorias que não queres ver no plano.'
+      : 'Pick any categories you would rather leave out.';
+
+  String get surveyFreeTextLabel => isPt
+      ? 'Lista extra de alimentos a evitar (opcional)'
+      : 'Extra foods to avoid (optional)';
+
+  String get surveyContinueButton => isPt
+      ? 'Continuar para o plano'
+      : 'Continue to plan';
 
   String _formatList(Iterable<String> items) {
     final list = items.toList();
@@ -377,6 +442,164 @@ class LocalizedText {
   LocalizedText copyWith({String? pt, String? en}) =>
       LocalizedText(pt: pt ?? this.pt, en: en ?? this.en);
 }
+
+
+class PreferenceSelection {
+  const PreferenceSelection({required this.freeText, required this.categoryIds});
+
+  final String freeText;
+  final Set<String> categoryIds;
+}
+
+class PreferenceCategory {
+  const PreferenceCategory({
+    required this.id,
+    required this.label,
+    required this.tokens,
+  });
+
+  final String id;
+  final LocalizedText label;
+  final List<String> tokens;
+
+  String labelFor(AppLanguage language) => label.resolve(language);
+}
+
+PreferenceCategory? _findPreferenceCategory(String id) {
+  for (final category in _preferenceCategories) {
+    if (category.id == id) return category;
+  }
+  return null;
+}
+
+const List<PreferenceCategory> _preferenceCategories = [
+  PreferenceCategory(
+    id: 'fruits',
+    label: LocalizedText(pt: 'Frutas', en: 'Fruits'),
+    tokens: [
+      'fruta',
+      'frutas',
+      'fruit',
+      'fruits',
+      'banana',
+      'maçã',
+      'maca',
+      'apple',
+      'pera',
+      'pêra',
+      'pear',
+      'manga',
+      'mango',
+      'morango',
+      'morangos',
+      'berries',
+      'berry',
+      'uva',
+      'uvas',
+      'grape',
+      'grapes',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'dairy',
+    label: LocalizedText(pt: 'Laticínios', en: 'Dairy'),
+    tokens: [
+      'lactose',
+      'dairy',
+      'leite',
+      'milk',
+      'queijo',
+      'cheese',
+      'iogurte',
+      'yogurt',
+      'quark',
+      'lactose free',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'fish',
+    label: LocalizedText(pt: 'Peixe e marisco', en: 'Fish & seafood'),
+    tokens: [
+      'peixe',
+      'fish',
+      'salmão',
+      'salmao',
+      'tilapia',
+      'tilápia',
+      'marisco',
+      'seafood',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'white_meat',
+    label: LocalizedText(pt: 'Carnes brancas', en: 'White meats'),
+    tokens: [
+      'frango',
+      'chicken',
+      'peru',
+      'turkey',
+      'carne branca',
+      'white meat',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'nuts',
+    label: LocalizedText(pt: 'Frutos de casca rija', en: 'Nuts & peanuts'),
+    tokens: [
+      'amendoim',
+      'peanut',
+      'noz',
+      'nozes',
+      'nuts',
+      'amêndoa',
+      'amendoa',
+      'almond',
+      'avelã',
+      'avela',
+      'hazelnut',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'greens',
+    label: LocalizedText(pt: 'Verdes folhosos', en: 'Leafy greens'),
+    tokens: [
+      'espinafres',
+      'spinach',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'crunchy_veg',
+    label: LocalizedText(pt: 'Legumes crocantes', en: 'Crunchy vegetables'),
+    tokens: [
+      'cenoura',
+      'carrot',
+      'pepino',
+      'cucumber',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'plant_protein',
+    label: LocalizedText(pt: 'Proteínas vegetais', en: 'Plant proteins'),
+    tokens: [
+      'tofu',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'seeds',
+    label: LocalizedText(pt: 'Sementes e superalimentos', en: 'Seeds & superfoods'),
+    tokens: [
+      'chia',
+    ],
+  ),
+  PreferenceCategory(
+    id: 'whole_grains_special',
+    label: LocalizedText(pt: 'Grãos integrais especiais', en: 'Special whole grains'),
+    tokens: [
+      'quinoa',
+    ],
+  ),
+];
+
 
 String normalizeText(String input) {
   var normalized = input.toLowerCase().trim();
@@ -672,9 +895,10 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PlanSummaryScreen(
+        builder: (_) => PreferenceSurveyScreen(
           planner: planner,
-          initialPlan: plan,
+          basePlan: plan,
+          initialLanguage: language,
         ),
       ),
     );
@@ -787,6 +1011,7 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF4C89C6),
+                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
@@ -848,7 +1073,10 @@ class _InputSection extends StatelessWidget {
               ),
         ),
         const SizedBox(height: 12),
-        ...children,
+        for (var i = 0; i < children.length; i++) ...[
+          children[i],
+          if (i != children.length - 1) const SizedBox(height: 16),
+        ],
       ],
     );
   }
@@ -976,15 +1204,370 @@ class _GoalTile extends StatelessWidget {
   }
 }
 
+enum PantryProfile { staples, fresh, plantBased }
+
+enum ProteinStyle { poultry, seafood, vegetarian }
+
+class PreferenceSurveyScreen extends StatefulWidget {
+  const PreferenceSurveyScreen({
+    super.key,
+    required this.planner,
+    required this.basePlan,
+    required this.initialLanguage,
+  });
+
+  final WeightPlanner planner;
+  final WeightPlan basePlan;
+  final AppLanguage initialLanguage;
+
+  @override
+  State<PreferenceSurveyScreen> createState() => _PreferenceSurveyScreenState();
+}
+
+class _PreferenceSurveyScreenState extends State<PreferenceSurveyScreen> {
+  PantryProfile _pantry = PantryProfile.fresh;
+  ProteinStyle _protein = ProteinStyle.poultry;
+  final Set<String> _selectedExtras = <String>{};
+  late final TextEditingController _extraController;
+
+  @override
+  void initState() {
+    super.initState();
+    _extraController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _extraController.dispose();
+    super.dispose();
+  }
+
+  void _toggleExtra(String id) {
+    setState(() {
+      if (_selectedExtras.contains(id)) {
+        _selectedExtras.remove(id);
+      } else {
+        _selectedExtras.add(id);
+      }
+    });
+  }
+
+  Set<String> _categoriesFromAnswers() {
+    final categories = <String>{..._selectedExtras};
+    switch (_pantry) {
+      case PantryProfile.staples:
+        categories.addAll({'plant_protein', 'seeds', 'whole_grains_special'});
+        break;
+      case PantryProfile.fresh:
+        break;
+      case PantryProfile.plantBased:
+        categories.addAll({'white_meat', 'fish', 'dairy'});
+        break;
+    }
+    switch (_protein) {
+      case ProteinStyle.poultry:
+        categories.add('fish');
+        break;
+      case ProteinStyle.seafood:
+        categories.add('white_meat');
+        break;
+      case ProteinStyle.vegetarian:
+        categories.addAll({'white_meat', 'fish'});
+        break;
+    }
+    return categories;
+  }
+
+  Map<String, String> _mapForCategories(
+    Set<String> categories,
+    AppLanguage language,
+  ) {
+    final map = <String, String>{};
+    for (final categoryId in categories) {
+      final category = _findPreferenceCategory(categoryId);
+      if (category == null) continue;
+      final label = category.labelFor(language);
+      for (final token in category.tokens) {
+        final normalized = normalizeText(token);
+        if (normalized.isEmpty) continue;
+        map.putIfAbsent(normalized, () => label);
+      }
+    }
+    return map;
+  }
+
+  Map<String, String> _mapForFreeText(String input) {
+    final tokens = input
+        .split(RegExp(r'[;,\n]'))
+        .map((token) => token.trim())
+        .where((token) => token.isNotEmpty);
+    final map = <String, String>{};
+    for (final token in tokens) {
+      final normalized = normalizeText(token);
+      if (normalized.isEmpty) continue;
+      map[normalized] = token;
+    }
+    return map;
+  }
+
+  void _submit(AppStrings strings, AppLanguage language) {
+    final categories = _categoriesFromAnswers();
+    final freeText = _extraController.text.trim();
+    final preferences = _mapForCategories(categories, language);
+    preferences.addAll(_mapForFreeText(freeText));
+    final plan = language == widget.initialLanguage
+        ? widget.basePlan
+        : widget.planner.generatePlan(language: language);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PlanSummaryScreen(
+          planner: widget.planner,
+          initialPlan: plan,
+          initialPreferences: preferences,
+          initialCategories: categories,
+          initialFreeText: freeText,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LanguageBuilder(
+      builder: (context, strings, controller) {
+        final language = controller.language;
+        final theme = Theme.of(context);
+        final surveyCategories = [
+          'fruits',
+          'dairy',
+          'fish',
+          'white_meat',
+          'nuts',
+          'greens',
+          'crunchy_veg',
+          'plant_protein',
+          'seeds',
+          'whole_grains_special',
+        ];
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF2F4858),
+            elevation: 0,
+            title: Text(strings.surveyTitle),
+            actions: const [
+              Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: LanguageMenuButton(compact: true),
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  strings.surveySubtitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: const Color(0xFF52606D),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _QuestionCard(
+                  title: strings.surveyPantryQuestion,
+                  child: Column(
+                    children: [
+                      RadioListTile<PantryProfile>(
+                        value: PantryProfile.staples,
+                        groupValue: _pantry,
+                        onChanged: (value) =>
+                            setState(() => _pantry = value ?? PantryProfile.staples),
+                        title: Text(strings.surveyPantryStaples),
+                      ),
+                      RadioListTile<PantryProfile>(
+                        value: PantryProfile.fresh,
+                        groupValue: _pantry,
+                        onChanged: (value) =>
+                            setState(() => _pantry = value ?? PantryProfile.fresh),
+                        title: Text(strings.surveyPantryFresh),
+                      ),
+                      RadioListTile<PantryProfile>(
+                        value: PantryProfile.plantBased,
+                        groupValue: _pantry,
+                        onChanged: (value) => setState(
+                            () => _pantry = value ?? PantryProfile.plantBased),
+                        title: Text(strings.surveyPantryPlant),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _QuestionCard(
+                  title: strings.surveyProteinQuestion,
+                  child: Column(
+                    children: [
+                      RadioListTile<ProteinStyle>(
+                        value: ProteinStyle.poultry,
+                        groupValue: _protein,
+                        onChanged: (value) => setState(
+                            () => _protein = value ?? ProteinStyle.poultry),
+                        title: Text(strings.surveyProteinPoultry),
+                      ),
+                      RadioListTile<ProteinStyle>(
+                        value: ProteinStyle.seafood,
+                        groupValue: _protein,
+                        onChanged: (value) => setState(
+                            () => _protein = value ?? ProteinStyle.seafood),
+                        title: Text(strings.surveyProteinFish),
+                      ),
+                      RadioListTile<ProteinStyle>(
+                        value: ProteinStyle.vegetarian,
+                        groupValue: _protein,
+                        onChanged: (value) => setState(
+                            () => _protein = value ?? ProteinStyle.vegetarian),
+                        title: Text(strings.surveyProteinVegetarian),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _QuestionCard(
+                  title: strings.surveyExtrasQuestion,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        strings.surveyExtrasHint,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF52606D),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final id in surveyCategories)
+                            Builder(
+                              builder: (context) {
+                                final category = _findPreferenceCategory(id);
+                                if (category == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                final selected = _selectedExtras.contains(id);
+                                return FilterChip(
+                                  label: Text(category.labelFor(language)),
+                                  selected: selected,
+                                  onSelected: (_) => _toggleExtra(id),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _extraController,
+                        decoration: InputDecoration(
+                          labelText: strings.surveyFreeTextLabel,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        minLines: 1,
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => _submit(strings, language),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: Text(
+                      strings.surveyContinueButton,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _QuestionCard extends StatelessWidget {
+  const _QuestionCard({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF2F4858),
+                ),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+
 class PlanSummaryScreen extends StatefulWidget {
   const PlanSummaryScreen({
     super.key,
     required this.planner,
     required this.initialPlan,
+    this.initialPreferences = const {},
+    this.initialCategories = const <String>{},
+    this.initialFreeText = '',
   });
 
   final WeightPlanner planner;
   final WeightPlan initialPlan;
+  final Map<String, String> initialPreferences;
+  final Set<String> initialCategories;
+  final String initialFreeText;
 
   @override
   State<PlanSummaryScreen> createState() => _PlanSummaryScreenState();
@@ -996,6 +1579,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
   Map<String, String> _preferences = const {};
   Set<String> _matchedPreferences = const {};
   String _lastFeedback = '';
+  Set<String> _lastCategories = <String>{};
   AppLanguage? _currentLanguage;
 
   @override
@@ -1003,6 +1587,19 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
     super.initState();
     _basePlan = widget.initialPlan;
     _currentPlan = widget.initialPlan;
+    if (widget.initialPreferences.isNotEmpty ||
+        widget.initialCategories.isNotEmpty ||
+        widget.initialFreeText.isNotEmpty) {
+      _preferences = Map<String, String>.from(widget.initialPreferences);
+      _lastCategories = Set<String>.from(widget.initialCategories);
+      _lastFeedback = widget.initialFreeText;
+      final result = MealPreferenceAdapter.apply(
+        basePlan: _basePlan.mealPlan,
+        preferences: _preferences,
+      );
+      _currentPlan = _basePlan.copyWith(mealPlan: result.mealPlan);
+      _matchedPreferences = result.matched;
+    }
   }
 
   @override
@@ -1012,12 +1609,18 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
     if (_currentLanguage != controller.language) {
       _currentLanguage = controller.language;
       final plan = widget.planner.generatePlan(language: controller.language);
+      final preferences = _buildPreferenceMap(
+        _lastFeedback,
+        _lastCategories,
+        controller.language,
+      );
       final result = MealPreferenceAdapter.apply(
         basePlan: plan.mealPlan,
-        preferences: _preferences,
+        preferences: preferences,
       );
       setState(() {
         _basePlan = plan;
+        _preferences = preferences;
         _currentPlan = plan.copyWith(mealPlan: result.mealPlan);
         _matchedPreferences = result.matched;
       });
@@ -1025,7 +1628,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
   }
 
   void _applyPreferences(Map<String, String> preferences,
-      {bool showFeedback = false}) {
+      {bool showFeedback = false, Set<String>? categories}) {
     final basePlan = _basePlan;
     final result = MealPreferenceAdapter.apply(
       basePlan: basePlan.mealPlan,
@@ -1035,6 +1638,11 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
       _preferences = preferences;
       _currentPlan = basePlan.copyWith(mealPlan: result.mealPlan);
       _matchedPreferences = result.matched;
+      if (categories != null) {
+        _lastCategories = Set<String>.from(categories);
+      } else if (preferences.isEmpty) {
+        _lastCategories = <String>{};
+      }
     });
 
     if (showFeedback) {
@@ -1063,31 +1671,58 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
     return map;
   }
 
+  Map<String, String> _buildPreferenceMap(
+    String freeText,
+    Set<String> categoryIds,
+    AppLanguage language,
+  ) {
+    final parsed = _parsePreferences(freeText);
+    final expanded = Map<String, String>.from(parsed);
+    for (final categoryId in categoryIds) {
+      final category = _findPreferenceCategory(categoryId);
+      if (category == null) continue;
+      final label = category.labelFor(language);
+      for (final token in category.tokens) {
+        final normalized = normalizeText(token);
+        if (normalized.isEmpty) continue;
+        expanded.putIfAbsent(normalized, () => label);
+      }
+    }
+    return expanded;
+  }
+
   Future<void> _openAiCustomization() async {
     final controller = LanguageScope.of(context);
     final strings = AppStrings(controller.language);
-    final result = await showModalBottomSheet<String>(
+    final selection = await showModalBottomSheet<PreferenceSelection>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _AiPreferencesSheet(
         initialValue: _lastFeedback,
+        initialCategories: _lastCategories,
         strings: strings,
       ),
     );
 
-    if (!mounted || result == null) {
+    if (!mounted || selection == null) {
       return;
     }
 
-    final parsed = _parsePreferences(result);
-    if (parsed.isEmpty) {
+    final expanded = _buildPreferenceMap(
+      selection.freeText,
+      selection.categoryIds,
+      controller.language,
+    );
+
+    if (expanded.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(strings.aiInputValidation)));
       return;
     }
 
-    _lastFeedback = result.trim();
-    _applyPreferences(parsed, showFeedback: true);
+    _lastFeedback = selection.freeText.trim();
+    _applyPreferences(expanded,
+        showFeedback: true, categories: Set<String>.from(selection.categoryIds));
   }
 
   void _clearPreferences() {
@@ -1095,7 +1730,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
       return;
     }
     _lastFeedback = '';
-    _applyPreferences(const {});
+    _applyPreferences(const {}, categories: const <String>{});
     final strings = AppStrings(LanguageScope.of(context).language);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(strings.aiSnackCleared)));
@@ -1129,7 +1764,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                   strings: strings,
                   hasPreferences: _preferences.isNotEmpty,
                   matchedPreferences: _matchedPreferences,
-                  orderedPreferences: _preferences.values.toList(),
+                  orderedPreferences: _preferences.values.toSet().toList(),
                   onCustomize: _openAiCustomization,
                   onClear: _preferences.isEmpty ? null : _clearPreferences,
                 ),
@@ -1227,7 +1862,7 @@ class _MetricsHighlights extends StatelessWidget {
         Expanded(
           child: _HighlightCard(
             title: strings.planHighlightHealthyWeight,
-            value: '${plan.healthyWeight.toStringAsFixed(1)} kg',
+            value: '${plan.healthyWeightMin.toStringAsFixed(1)} - ${plan.healthyWeightMax.toStringAsFixed(1)} kg',
             description: strings.planHighlightHealthyWeightDescription,
             color: const Color(0xFF5ED2A0),
           ),
@@ -1503,10 +2138,12 @@ class _AiAdjustmentCard extends StatelessWidget {
 class _AiPreferencesSheet extends StatefulWidget {
   const _AiPreferencesSheet({
     required this.initialValue,
+    required this.initialCategories,
     required this.strings,
   });
 
   final String initialValue;
+  final Set<String> initialCategories;
   final AppStrings strings;
 
   @override
@@ -1515,11 +2152,13 @@ class _AiPreferencesSheet extends StatefulWidget {
 
 class _AiPreferencesSheetState extends State<_AiPreferencesSheet> {
   late final TextEditingController _controller;
+  late Set<String> _selectedCategoryIds;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialValue);
+    _selectedCategoryIds = Set<String>.from(widget.initialCategories);
   }
 
   @override
@@ -1530,6 +2169,7 @@ class _AiPreferencesSheetState extends State<_AiPreferencesSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final language = LanguageScope.of(context).language;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -1567,6 +2207,43 @@ class _AiPreferencesSheetState extends State<_AiPreferencesSheet> {
                   ),
             ),
             const SizedBox(height: 16),
+            Text(
+              widget.strings.aiSheetCategoriesTitle,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1E3A8A),
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.strings.aiSheetCategoriesSubtitle,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF52606D),
+                    height: 1.4,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final category in _preferenceCategories)
+                  FilterChip(
+                    label: Text(category.labelFor(language)),
+                    selected: _selectedCategoryIds.contains(category.id),
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedCategoryIds.add(category.id);
+                        } else {
+                          _selectedCategoryIds.remove(category.id);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: _controller,
               autofocus: true,
@@ -1591,8 +2268,13 @@ class _AiPreferencesSheetState extends State<_AiPreferencesSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () =>
-                        Navigator.pop(context, _controller.text.trim()),
+                    onPressed: () => Navigator.pop(
+                      context,
+                      PreferenceSelection(
+                        freeText: _controller.text.trim(),
+                        categoryIds: Set<String>.from(_selectedCategoryIds),
+                      ),
+                    ),
                     child: Text(widget.strings.aiApplyButton),
                   ),
                 ),
@@ -1623,7 +2305,11 @@ class WeightPlanner {
   WeightPlan generatePlan({required AppLanguage language}) {
     final strings = AppStrings(language);
     final bmi = _calculateBmi(weightKg, heightCm);
-    final healthyWeight = _calculateHealthyWeight(heightCm);
+    final heightM = heightCm / 100;
+    final heightSquared = heightM * heightM;
+    final healthyWeightMin = 18.5 * heightSquared;
+    final healthyWeightMax = 24.9 * heightSquared;
+    final healthyWeight = (healthyWeightMin + healthyWeightMax) / 2;
     final weightToLose =
         (weightKg - healthyWeight).clamp(0, weightKg).toDouble();
     final bmiStatus = _classifyBmi(bmi, strings);
@@ -1648,6 +2334,8 @@ class WeightPlanner {
       bmi: bmi,
       bmiStatus: bmiStatus,
       healthyWeight: healthyWeight,
+      healthyWeightMin: healthyWeightMin,
+      healthyWeightMax: healthyWeightMax,
       weightToLose: weightToLose,
       maintenanceCalories: maintenanceCalories,
       targetCalories: targetCalories,
@@ -1658,11 +2346,6 @@ class WeightPlanner {
   double _calculateBmi(double weightKg, double heightCm) {
     final heightM = heightCm / 100;
     return weightKg / (heightM * heightM);
-  }
-
-  double _calculateHealthyWeight(double heightCm) {
-    final heightM = heightCm / 100;
-    return 22 * (heightM * heightM);
   }
 
   String _classifyBmi(double bmi, AppStrings strings) {
@@ -1687,6 +2370,8 @@ class WeightPlan {
     required this.bmi,
     required this.bmiStatus,
     required this.healthyWeight,
+    required this.healthyWeightMin,
+    required this.healthyWeightMax,
     required this.weightToLose,
     required this.maintenanceCalories,
     required this.targetCalories,
@@ -1698,6 +2383,8 @@ class WeightPlan {
   final double bmi;
   final String bmiStatus;
   final double healthyWeight;
+  final double healthyWeightMin;
+  final double healthyWeightMax;
   final double weightToLose;
   final double maintenanceCalories;
   final double targetCalories;
@@ -1709,6 +2396,8 @@ class WeightPlan {
         bmi: bmi,
         bmiStatus: bmiStatus,
         healthyWeight: healthyWeight,
+        healthyWeightMin: healthyWeightMin,
+        healthyWeightMax: healthyWeightMax,
         weightToLose: weightToLose,
         maintenanceCalories: maintenanceCalories,
         targetCalories: targetCalories,
@@ -2131,13 +2820,62 @@ class MealPreferenceAdapter {
           'Warm oats with plant-based milk, pumpkin seeds and berries.',
     ),
     MealSwap(
-      triggers: ['banana'],
-      mealTimes: {MealTime.afternoonSnack},
-      matchingKeywords: ['banana'],
+      triggers: [
+        'banana',
+        'bananas',
+        'fruta',
+        'frutas',
+        'fruit',
+        'fruits',
+        'maçã',
+        'maca',
+        'apple',
+        'pera',
+        'pêra',
+        'pear',
+        'manga',
+        'mango',
+        'morango',
+        'morangos',
+        'berries',
+        'berry',
+        'uva',
+        'uvas',
+        'grape',
+        'grapes',
+      ],
+      mealTimes: {
+        MealTime.breakfast,
+        MealTime.snack,
+        MealTime.afternoonSnack,
+      },
+      matchingKeywords: [
+        'banana',
+        'fruta',
+        'frutas',
+        'fruit',
+        'fruits',
+        'maçã',
+        'maca',
+        'apple',
+        'pera',
+        'pêra',
+        'pear',
+        'manga',
+        'mango',
+        'morango',
+        'morangos',
+        'berries',
+        'berry',
+        'uva',
+        'uvas',
+        'grape',
+        'grapes',
+      ],
       replacementPt:
-          'Batido de frutos vermelhos com aveia e bebida vegetal sem açúcar.',
+          'Torrada integral com húmus de grão-de-bico e legumes crocantes.',
       replacementEn:
-          'Berry smoothie with oats and unsweetened plant-based milk.',
+          'Whole-grain toast with chickpea hummus and crisp vegetables.',
     ),
     MealSwap(
       triggers: ['quinoa'],
