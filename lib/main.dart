@@ -1,30 +1,419 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 void main() {
   runApp(const WeightOffApp());
 }
 
-class WeightOffApp extends StatelessWidget {
+class WeightOffApp extends StatefulWidget {
   const WeightOffApp({super.key});
 
   @override
+  State<WeightOffApp> createState() => _WeightOffAppState();
+}
+
+class _WeightOffAppState extends State<WeightOffApp> {
+  late final LanguageController _languageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _languageController = LanguageController();
+  }
+
+  @override
+  void dispose() {
+    _languageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Weight Off',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF4CAF93),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF6F8F9),
-        textTheme: Theme.of(context).textTheme.apply(
-              fontFamily: 'Roboto',
+    return AnimatedBuilder(
+      animation: _languageController,
+      builder: (context, _) {
+        return LanguageScope(
+          controller: _languageController,
+          child: MaterialApp(
+            title: AppStrings(_languageController.language).appTitle,
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFF4CAF93),
+                brightness: Brightness.light,
+              ),
+              scaffoldBackgroundColor: const Color(0xFFF6F8F9),
+              textTheme: Theme.of(context).textTheme.apply(
+                    fontFamily: 'Roboto',
+                  ),
             ),
-      ),
-      home: const WelcomeScreen(),
+            home: const WelcomeScreen(),
+          ),
+        );
+      },
     );
   }
+}
+
+enum AppLanguage { portuguese, english }
+
+extension AppLanguageX on AppLanguage {
+  Locale get locale => switch (this) {
+        AppLanguage.portuguese => const Locale('pt', 'PT'),
+        AppLanguage.english => const Locale('en', 'US'),
+      };
+}
+
+class LanguageController extends ChangeNotifier {
+  AppLanguage _language = AppLanguage.portuguese;
+
+  AppLanguage get language => _language;
+
+  void setLanguage(AppLanguage language) {
+    if (_language == language) return;
+    _language = language;
+    notifyListeners();
+  }
+}
+
+class LanguageScope extends InheritedNotifier<LanguageController> {
+  const LanguageScope({
+    required LanguageController controller,
+    required Widget child,
+    super.key,
+  }) : super(notifier: controller, child: child);
+
+  static LanguageController of(BuildContext context) {
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<LanguageScope>();
+    assert(scope != null, 'No LanguageScope found in context');
+    return scope!.notifier!;
+  }
+}
+
+class LanguageBuilder extends StatelessWidget {
+  const LanguageBuilder({required this.builder, super.key});
+
+  final Widget Function(
+    BuildContext context,
+    AppStrings strings,
+    LanguageController controller,
+  ) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = LanguageScope.of(context);
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        return builder(context, AppStrings(controller.language), controller);
+      },
+    );
+  }
+}
+
+class LanguageMenuButton extends StatelessWidget {
+  const LanguageMenuButton({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = LanguageScope.of(context);
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final strings = AppStrings(controller.language);
+        final label = strings.languageName(controller.language);
+        return PopupMenuButton<AppLanguage>(
+          tooltip: strings.languageMenuTooltip,
+          onSelected: controller.setLanguage,
+          itemBuilder: (context) => AppLanguage.values
+              .map(
+                (language) => PopupMenuItem<AppLanguage>(
+                  value: language,
+                  child: Text(strings.languageName(language)),
+                ),
+              )
+              .toList(),
+          child: compact
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(Icons.language, color: Color(0xFF23405B)),
+                )
+              : Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x11000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.language,
+                          size: 18, color: Color(0xFF23405B)),
+                      const SizedBox(width: 8),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          color: Color(0xFF23405B),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Icon(Icons.expand_more,
+                          size: 18, color: Color(0xFF23405B)),
+                    ],
+                  ),
+                ),
+        );
+      },
+    );
+  }
+}
+
+class AppStrings {
+  AppStrings(this.language);
+
+  final AppLanguage language;
+
+  bool get isPt => language == AppLanguage.portuguese;
+
+  String get appTitle => 'Weight Off';
+
+  String languageName(AppLanguage target) =>
+      target == AppLanguage.portuguese ? 'Português' : 'English';
+
+  String get languageMenuTooltip =>
+      isPt ? 'Selecionar idioma' : 'Choose language';
+
+  String get welcomeHeadline => isPt
+      ? 'Planeia a tua jornada de perda de peso'
+      : 'Plan your weight-loss journey';
+
+  String get welcomeBody => isPt
+      ? 'Descobre o teu IMC, recebe recomendações personalizadas e um plano alimentar semanal para manter o foco e a motivação.'
+      : 'Discover your BMI, get personalised recommendations and a weekly meal plan to stay focused and motivated.';
+
+  String get welcomeCta => isPt ? 'Começar agora' : 'Start now';
+
+  String get welcomeDisclaimer => isPt
+      ? 'Personalizado em segundos, baseado nos teus dados e objetivos.'
+      : 'Personalised in seconds, based on your data and goals.';
+
+  String get welcomeFeatureAnalysis =>
+      isPt ? 'Análise do teu IMC' : 'BMI insights tailored to you';
+
+  String get welcomeFeatureMeals =>
+      isPt ? 'Plano alimentar equilibrado' : 'Balanced weekly meals';
+
+  String get welcomeFeatureGoals =>
+      isPt ? 'Metas semanais realistas' : 'Realistic weekly goals';
+
+  String get formTitle => isPt ? 'Os teus dados' : 'Your details';
+
+  String get formPersonalInformation =>
+      isPt ? 'Informações pessoais' : 'Personal information';
+
+  String get formNameLabel => isPt ? 'Nome' : 'Name';
+
+  String get formNameError => isPt
+      ? 'Por favor, escreve o teu nome'
+      : 'Please enter your name';
+
+  String get formAgeLabel => isPt ? 'Idade' : 'Age';
+
+  String get formAgeEmptyError =>
+      isPt ? 'Indica a tua idade' : 'Tell us your age';
+
+  String get formAgeRangeError => isPt
+      ? 'Insere uma idade entre 16 e 90 anos'
+      : 'Enter an age between 16 and 90 years';
+
+  String get formBodyMeasurements =>
+      isPt ? 'Medidas corporais' : 'Body measurements';
+
+  String get formHeightLabel => isPt ? 'Altura (cm)' : 'Height (cm)';
+
+  String get formHeightEmptyError =>
+      isPt ? 'Indica a tua altura' : 'Tell us your height';
+
+  String get formHeightRangeError => isPt
+      ? 'Insere uma altura entre 120 e 220 cm'
+      : 'Enter a height between 120 and 220 cm';
+
+  String get formWeightLabel =>
+      isPt ? 'Peso atual (kg)' : 'Current weight (kg)';
+
+  String get formWeightEmptyError =>
+      isPt ? 'Indica o teu peso' : 'Tell us your weight';
+
+  String get formWeightRangeError => isPt
+      ? 'Insere um peso entre 40 e 220 kg'
+      : 'Enter a weight between 40 and 220 kg';
+
+  String get formWeeklyGoalLabel =>
+      isPt ? 'Objetivo semanal' : 'Weekly goal';
+
+  String get formSubmitButton => isPt
+      ? 'Ver plano personalizado'
+      : 'See personalised plan';
+
+  String get goalHalfTitle => isPt
+      ? 'Perder 0,5 kg/semana'
+      : 'Lose 0.5 kg/week';
+
+  String get goalHalfDescription => isPt
+      ? 'Défice moderado, sustentável e mais fácil de manter.'
+      : 'Moderate deficit, sustainable and easier to maintain.';
+
+  String get goalOneTitle =>
+      isPt ? 'Perder 1 kg/semana' : 'Lose 1 kg/week';
+
+  String get goalOneDescription => isPt
+      ? 'Défice mais agressivo para resultados rápidos.'
+      : 'More aggressive deficit for faster results.';
+
+  String planGreeting(String name) =>
+      isPt ? 'Olá, $name! 👋' : 'Hello, $name! 👋';
+
+  String planGuide(String lossLabel) => isPt
+      ? 'Este é o teu guia para perder $lossLabel por semana.'
+      : 'This is your guide to lose $lossLabel per week.';
+
+  String get planTitle => isPt ? 'O teu plano' : 'Your plan';
+
+  String get planWeeklyMealsTitle =>
+      isPt ? 'Plano alimentar da semana' : 'Weekly meal plan';
+
+  String get planHighlightImc => isPt ? 'IMC' : 'BMI';
+
+  String get planHighlightHealthyWeight =>
+      isPt ? 'Peso saudável' : 'Healthy weight';
+
+  String get planHighlightHealthyWeightDescription =>
+      isPt ? 'Peso alvo recomendado' : 'Recommended target weight';
+
+  String get bmiUnderweight => isPt ? 'Abaixo do peso' : 'Underweight';
+
+  String get bmiHealthy => isPt ? 'Peso saudável' : 'Healthy weight';
+
+  String get bmiOverweight => isPt ? 'Sobrepeso' : 'Overweight';
+
+  String get bmiObese => isPt ? 'Obesidade' : 'Obesity';
+
+  String get aiCardTitle =>
+      isPt ? 'Personalizar plano com IA' : 'Personalise plan with AI';
+
+  String get aiCardDescription => isPt
+      ? 'Diz-nos quais alimentos preferes evitar e sugerimos alternativas automaticamente.'
+      : 'Tell us which foods you would rather avoid and we will suggest alternatives automatically.';
+
+  String get aiCardButton =>
+      isPt ? 'Ajustar preferências' : 'Adjust preferences';
+
+  String get aiActivePreferencesLabel =>
+      isPt ? 'Preferências aplicadas' : 'Applied preferences';
+
+  String get aiClearButton =>
+      isPt ? 'Remover ajustes' : 'Remove adjustments';
+
+  String get aiSheetTitle =>
+      isPt ? 'O que queres ajustar?' : 'What would you like to adjust?';
+
+  String get aiSheetSubtitle => isPt
+      ? 'Lista os alimentos, ingredientes ou texturas a evitar. Usa vírgulas para separar cada preferência.'
+      : 'List the foods, ingredients or textures you want to avoid. Use commas to separate each preference.';
+
+  String get aiSheetHint =>
+      isPt ? 'Ex.: frango, lactose, banana...' : 'Eg: chicken, lactose, banana...';
+
+  String get aiCancelButton => isPt ? 'Cancelar' : 'Cancel';
+
+  String get aiApplyButton => isPt ? 'Aplicar' : 'Apply';
+
+  String get aiInputValidation => isPt
+      ? 'Adiciona pelo menos uma preferência para continuar.'
+      : 'Add at least one preference to continue.';
+
+  String aiSnackApplied(Set<String> matched) => isPt
+      ? 'Plano atualizado para evitar: ${_formatList(matched)}.'
+      : 'Plan updated to avoid: ${_formatList(matched)}.';
+
+  String get aiSnackNoChanges => isPt
+      ? 'Mantivemos o plano original; não encontrámos substituições para os pedidos.'
+      : 'We kept the original plan; no matching substitutions were found.';
+
+  String get aiSnackCleared => isPt
+      ? 'Reverteste para o plano original.'
+      : 'Reverted to the original plan.';
+
+  String _formatList(Iterable<String> items) {
+    final list = items.toList();
+    if (list.isEmpty) return '';
+    if (list.length == 1) return list.first;
+    final head = list.sublist(0, list.length - 1).join(', ');
+    final tail = list.last;
+    return isPt ? '$head e $tail' : '$head and $tail';
+  }
+}
+
+class LocalizedText {
+  const LocalizedText({required this.pt, required this.en});
+
+  final String pt;
+  final String en;
+
+  String resolve(AppLanguage language) =>
+      language == AppLanguage.portuguese ? pt : en;
+
+  LocalizedText copyWith({String? pt, String? en}) =>
+      LocalizedText(pt: pt ?? this.pt, en: en ?? this.en);
+}
+
+String normalizeText(String input) {
+  var normalized = input.toLowerCase().trim();
+  if (normalized.isEmpty) {
+    return '';
+  }
+  const replacements = {
+    'á': 'a',
+    'à': 'a',
+    'ã': 'a',
+    'â': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'ê': 'e',
+    'è': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ï': 'i',
+    'î': 'i',
+    'ì': 'i',
+    'ó': 'o',
+    'õ': 'o',
+    'ô': 'o',
+    'ò': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+  };
+  replacements.forEach((from, to) {
+    normalized = normalized.replaceAll(from, to);
+  });
+  normalized = normalized.replaceAll(RegExp(r"[^a-z0-9\s]"), ' ');
+  normalized = normalized.replaceAll(RegExp(r"\s+"), ' ').trim();
+  return normalized;
 }
 
 class WelcomeScreen extends StatelessWidget {
@@ -32,191 +421,204 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const accent = Color(0xFF2563EB);
-
-    Widget buildHero() {
-      return Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1A2563EB),
-              blurRadius: 32,
-              offset: Offset(0, 22),
+    return LanguageBuilder(
+      builder: (context, strings, controller) {
+        Widget buildHero() {
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(32),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A2563EB),
+                  blurRadius: 32,
+                  offset: Offset(0, 22),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: AspectRatio(
-            aspectRatio: 4 / 3,
-            child: Image.asset(
-              'flutter_01.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
-      );
-    }
-
-    Widget featureChip(IconData icon, String label) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: accent.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: accent),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF23405B),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(32),
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Image.asset(
+                  'flutter_01.png',
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
-          ],
-        ),
-      );
-    }
+          );
+        }
 
-    Widget buildCopy() {
-      final titleStyle = theme.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: const Color(0xFF142D4C),
-      );
-      final bodyStyle = theme.textTheme.bodyLarge?.copyWith(
-        color: const Color(0xFF54657A),
-        height: 1.5,
-      );
-      final features = <({IconData icon, String label})>[
-        (icon: Icons.analytics_outlined, label: 'Análise do teu IMC'),
-        (icon: Icons.restaurant_menu, label: 'Plano alimentar equilibrado'),
-        (icon: Icons.calendar_month_outlined, label: 'Metas semanais realistas'),
-      ];
+        Widget featureChip(IconData icon, String label) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2563EB).withOpacity(0.08),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.check_circle_outline,
+                    size: 18, color: Color(0xFF2563EB)),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF23405B),
+                      ),
+                ),
+              ],
+            ),
+          );
+        }
 
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Planeia a tua jornada de perda de peso',
-            style: titleStyle,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Descobre o teu IMC, recebe recomendações personalizadas e um plano alimentar semanal para manter o foco e a motivação.',
-            style: bodyStyle,
-          ),
-          const SizedBox(height: 24),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+        Widget buildCopy() {
+          final theme = Theme.of(context);
+          final features = [
+            strings.welcomeFeatureAnalysis,
+            strings.welcomeFeatureMeals,
+            strings.welcomeFeatureGoals,
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              for (final feature in features)
-                featureChip(feature.icon, feature.label),
-            ],
-          ),
-          const SizedBox(height: 32),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MetricsFormScreen(),
+              Text(
+                strings.welcomeHeadline,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF142D4C),
                 ),
-              );
-            },
-            icon: const Icon(Icons.arrow_forward),
-            label: const Text('Começar agora'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
               ),
-              textStyle: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Personalizado em segundos, baseado nos teus dados e objetivos.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF7A8A9B),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 820;
-
-            if (isWide) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 40,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(child: buildCopy()),
-                        const SizedBox(width: 48),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: buildHero(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              const SizedBox(height: 16),
+              Text(
+                strings.welcomeBody,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: const Color(0xFF54657A),
+                  height: 1.5,
                 ),
-              );
-            }
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
                 children: [
-                  buildHero(),
-                  const SizedBox(height: 32),
-                  buildCopy(),
+                  for (final label in features)
+                    featureChip(Icons.analytics_outlined, label),
                 ],
               ),
-            );
-          },
-        ),
-      ),
+              const SizedBox(height: 32),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MetricsFormScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.arrow_forward),
+                label: Text(strings.welcomeCta),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  textStyle: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                strings.welcomeDisclaimer,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF7A8A9B),
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Scaffold(
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 820;
+                if (isWide) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 40,
+                        ),
+                        child: Column(
+                          children: [
+                            const Align(
+                              alignment: Alignment.topRight,
+                              child: LanguageMenuButton(),
+                            ),
+                            const SizedBox(height: 32),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Expanded(child: buildCopy()),
+                                  const SizedBox(width: 48),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                      child: buildHero(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Align(
+                        alignment: Alignment.centerRight,
+                        child: LanguageMenuButton(),
+                      ),
+                      const SizedBox(height: 24),
+                      buildHero(),
+                      const SizedBox(height: 32),
+                      buildCopy(),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-enum WeeklyGoal {
-  halfKilo,
-  oneKilo,
-}
+enum WeeklyGoal { halfKilo, oneKilo }
 
 extension WeeklyGoalDetails on WeeklyGoal {
   double get weeklyLossKg => this == WeeklyGoal.oneKilo ? 1.0 : 0.5;
 
-  String get weeklyLossLabel => weeklyLossKg == 1.0 ? '1 kg' : '0.5 kg';
-
   double get dailyCalorieDeficit => this == WeeklyGoal.oneKilo ? 1000.0 : 500.0;
+
+  String get weeklyLossLabel => weeklyLossKg == 1.0 ? '1 kg' : '0.5 kg';
 }
 
 class MetricsFormScreen extends StatefulWidget {
@@ -248,6 +650,8 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
       return;
     }
 
+    final language = LanguageScope.of(context).language;
+
     final String name = _nameController.text.trim();
     final int age = int.parse(_ageController.text);
     final double heightCm =
@@ -264,195 +668,188 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
       goal: goal,
     );
 
-    final plan = planner.generatePlan();
+    final plan = planner.generatePlan(language: language);
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PlanSummaryScreen(plan: plan),
+        builder: (_) => PlanSummaryScreen(
+          planner: planner,
+          initialPlan: plan,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF2F4858),
-        elevation: 0,
-        title: const Text('Os teus dados'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _InputSection(
-                title: 'InformaÃ§Ãµes pessoais',
+    return LanguageBuilder(
+      builder: (context, strings, controller) {
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF2F4858),
+            elevation: 0,
+            title: Text(strings.formTitle),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildTextField(
-                    controller: _nameController,
-                    label: 'Nome',
-                    keyboardType: TextInputType.name,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Por favor, escreve o teu nome'
-                        : null,
+                  const SizedBox(height: 16),
+                  _InputSection(
+                    title: strings.formPersonalInformation,
+                    children: [
+                      _buildTextField(
+                        controller: _nameController,
+                        label: strings.formNameLabel,
+                        keyboardType: TextInputType.name,
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                                ? strings.formNameError
+                                : null,
+                      ),
+                      _buildTextField(
+                        controller: _ageController,
+                        label: strings.formAgeLabel,
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return strings.formAgeEmptyError;
+                          }
+                          final age = int.tryParse(value);
+                          if (age == null || age < 16 || age > 90) {
+                            return strings.formAgeRangeError;
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                   ),
-                  _buildTextField(
-                    controller: _ageController,
-                    label: 'Idade',
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.isEmpty)
-                        return 'Indica a tua idade';
-                      final age = int.tryParse(value);
-                      if (age == null || age < 16 || age > 90) {
-                        return 'Insere uma idade entre 16 e 90 anos';
-                      }
-                      return null;
-                    },
+                  const SizedBox(height: 24),
+                  _InputSection(
+                    title: strings.formBodyMeasurements,
+                    children: [
+                      _buildTextField(
+                        controller: _heightController,
+                        label: strings.formHeightLabel,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return strings.formHeightEmptyError;
+                          }
+                          final height =
+                              double.tryParse(value.replaceAll(',', '.'));
+                          if (height == null || height < 120 || height > 220) {
+                            return strings.formHeightRangeError;
+                          }
+                          return null;
+                        },
+                      ),
+                      _buildTextField(
+                        controller: _weightController,
+                        label: strings.formWeightLabel,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return strings.formWeightEmptyError;
+                          }
+                          final weight =
+                              double.tryParse(value.replaceAll(',', '.'));
+                          if (weight == null || weight < 40 || weight > 220) {
+                            return strings.formWeightRangeError;
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _InputSection(
-                title: 'Medidas corporais',
-                children: [
-                  _buildTextField(
-                    controller: _heightController,
-                    label: 'Altura (cm)',
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    validator: (value) {
-                      if (value == null || value.isEmpty)
-                        return 'Indica a tua altura';
-                      final height =
-                          double.tryParse(value.replaceAll(',', '.'));
-                      if (height == null || height < 120 || height > 220) {
-                        return 'Insere uma altura entre 120 e 220 cm';
-                      }
-                      return null;
-                    },
+                  const SizedBox(height: 24),
+                  _InputSection(
+                    title: strings.formWeeklyGoalLabel,
+                    children: [
+                      _GoalSelector(
+                        goal: _goal ?? WeeklyGoal.halfKilo,
+                        onChanged: (value) {
+                          setState(() => _goal = value);
+                        },
+                        strings: strings,
+                      ),
+                    ],
                   ),
-                  _buildTextField(
-                    controller: _weightController,
-                    label: 'Peso atual (kg)',
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    validator: (value) {
-                      if (value == null || value.isEmpty)
-                        return 'Indica o teu peso';
-                      final weight =
-                          double.tryParse(value.replaceAll(',', '.'));
-                      if (weight == null || weight < 40 || weight > 220) {
-                        return 'Insere um peso entre 40 e 220 kg';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _InputSection(
-                title: 'Objetivo semanal',
-                children: [
-                  _GoalSelector(
-                    goal: _goal ?? WeeklyGoal.halfKilo,
-                    onChanged: (value) {
-                      setState(() => _goal = value);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4C89C6),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF4C89C6),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      onPressed: _submit,
+                      child: Text(
+                        strings.formSubmitButton,
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
-                  onPressed: _submit,
-                  child: const Text(
-                    'Ver plano personalizado',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
-    String? Function(String?)? validator,
-    TextInputType? keyboardType,
+    required TextInputType keyboardType,
+    required String? Function(String?) validator,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
-        controller: controller,
-        validator: validator,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: Colors.white,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none,
-          ),
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
         ),
       ),
+      keyboardType: keyboardType,
+      validator: validator,
     );
   }
 }
 
 class _InputSection extends StatelessWidget {
-  const _InputSection({
-    required this.title,
-    required this.children,
-  });
+  const _InputSection({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF2F4858),
-            ),
-          ),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF2F4858),
+              ),
+        ),
+        const SizedBox(height: 12),
+        ...children,
+      ],
     );
   }
 }
@@ -461,10 +858,12 @@ class _GoalSelector extends StatelessWidget {
   const _GoalSelector({
     required this.goal,
     required this.onChanged,
+    required this.strings,
   });
 
   final WeeklyGoal goal;
   final ValueChanged<WeeklyGoal> onChanged;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -472,8 +871,8 @@ class _GoalSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _GoalTile(
-          title: 'Perder 0.5 kg/semana',
-          description: 'Defice moderado, sustentÃ¡vel e mais fÃ¡cil de manter.',
+          title: strings.goalHalfTitle,
+          description: strings.goalHalfDescription,
           value: WeeklyGoal.halfKilo,
           groupValue: goal,
           onChanged: onChanged,
@@ -481,8 +880,8 @@ class _GoalSelector extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _GoalTile(
-          title: 'Perder 1 kg/semana',
-          description: 'Defice mais agressivo para resultados rÃ¡pidos.',
+          title: strings.goalOneTitle,
+          description: strings.goalOneDescription,
           value: WeeklyGoal.oneKilo,
           groupValue: goal,
           onChanged: onChanged,
@@ -522,23 +921,24 @@ class _GoalTile extends StatelessWidget {
           color: isSelected ? accentColor.withOpacity(0.12) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? accentColor : const Color(0xFFE0E4E8),
-            width: 2,
+            color: isSelected
+                ? accentColor
+                : Colors.black.withOpacity(0.08),
           ),
         ),
         child: Row(
           children: [
             Container(
-              height: 22,
-              width: 22,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: isSelected ? accentColor : Colors.transparent,
+                color: accentColor.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: accentColor, width: 2),
               ),
-              child: isSelected
-                  ? const Icon(Icons.check, color: Colors.white, size: 16)
-                  : null,
+              child: Icon(
+                isSelected ? Icons.check : Icons.flag,
+                color: accentColor,
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -547,23 +947,27 @@ class _GoalTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2F4858),
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2F4858),
+                        ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     description,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.4,
-                      color: Colors.grey.shade700,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF52606D),
+                          height: 1.4,
+                        ),
                   ),
                 ],
               ),
+            ),
+            Radio<WeeklyGoal>(
+              value: value,
+              groupValue: groupValue,
+              onChanged: (_) => onChanged(value),
+              activeColor: accentColor,
             ),
           ],
         ),
@@ -572,49 +976,196 @@ class _GoalTile extends StatelessWidget {
   }
 }
 
-class PlanSummaryScreen extends StatelessWidget {
-  const PlanSummaryScreen({super.key, required this.plan});
+class PlanSummaryScreen extends StatefulWidget {
+  const PlanSummaryScreen({
+    super.key,
+    required this.planner,
+    required this.initialPlan,
+  });
 
-  final WeightPlan plan;
+  final WeightPlanner planner;
+  final WeightPlan initialPlan;
+
+  @override
+  State<PlanSummaryScreen> createState() => _PlanSummaryScreenState();
+}
+
+class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
+  late WeightPlan _basePlan;
+  late WeightPlan _currentPlan;
+  Map<String, String> _preferences = const {};
+  Set<String> _matchedPreferences = const {};
+  String _lastFeedback = '';
+  AppLanguage? _currentLanguage;
+
+  @override
+  void initState() {
+    super.initState();
+    _basePlan = widget.initialPlan;
+    _currentPlan = widget.initialPlan;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = LanguageScope.of(context);
+    if (_currentLanguage != controller.language) {
+      _currentLanguage = controller.language;
+      final plan = widget.planner.generatePlan(language: controller.language);
+      final result = MealPreferenceAdapter.apply(
+        basePlan: plan.mealPlan,
+        preferences: _preferences,
+      );
+      setState(() {
+        _basePlan = plan;
+        _currentPlan = plan.copyWith(mealPlan: result.mealPlan);
+        _matchedPreferences = result.matched;
+      });
+    }
+  }
+
+  void _applyPreferences(Map<String, String> preferences,
+      {bool showFeedback = false}) {
+    final basePlan = _basePlan;
+    final result = MealPreferenceAdapter.apply(
+      basePlan: basePlan.mealPlan,
+      preferences: preferences,
+    );
+    setState(() {
+      _preferences = preferences;
+      _currentPlan = basePlan.copyWith(mealPlan: result.mealPlan);
+      _matchedPreferences = result.matched;
+    });
+
+    if (showFeedback) {
+      final strings = AppStrings(LanguageScope.of(context).language);
+      final messenger = ScaffoldMessenger.of(context);
+      final message = result.matched.isNotEmpty
+          ? strings.aiSnackApplied(result.matched)
+          : strings.aiSnackNoChanges;
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Map<String, String> _parsePreferences(String input) {
+    final tokens = input
+        .split(RegExp(r'[;,\n\r]'))
+        .map((token) => token.trim())
+        .where((token) => token.isNotEmpty)
+        .toList();
+
+    final Map<String, String> map = {};
+    for (final token in tokens) {
+      final normalized = normalizeText(token);
+      if (normalized.isEmpty) continue;
+      map[normalized] = token;
+    }
+    return map;
+  }
+
+  Future<void> _openAiCustomization() async {
+    final controller = LanguageScope.of(context);
+    final strings = AppStrings(controller.language);
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _AiPreferencesSheet(
+        initialValue: _lastFeedback,
+        strings: strings,
+      ),
+    );
+
+    if (!mounted || result == null) {
+      return;
+    }
+
+    final parsed = _parsePreferences(result);
+    if (parsed.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.aiInputValidation)));
+      return;
+    }
+
+    _lastFeedback = result.trim();
+    _applyPreferences(parsed, showFeedback: true);
+  }
+
+  void _clearPreferences() {
+    if (_preferences.isEmpty) {
+      return;
+    }
+    _lastFeedback = '';
+    _applyPreferences(const {});
+    final strings = AppStrings(LanguageScope.of(context).language);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(strings.aiSnackCleared)));
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF2F4858),
-        elevation: 0,
-        title: const Text('O teu plano'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _PlanHeader(plan: plan),
-            const SizedBox(height: 24),
-            _MetricsHighlights(plan: plan),
-            const SizedBox(height: 24),
-            Text(
-              'Plano alimentar da semana',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF2F4858),
-                  ),
+    return LanguageBuilder(
+      builder: (context, strings, controller) {
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF2F4858),
+            elevation: 0,
+            title: Text(strings.planTitle),
+            actions: const [
+              Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: LanguageMenuButton(compact: true),
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PlanHeader(plan: _currentPlan, strings: strings),
+                const SizedBox(height: 24),
+                _AiAdjustmentCard(
+                  strings: strings,
+                  hasPreferences: _preferences.isNotEmpty,
+                  matchedPreferences: _matchedPreferences,
+                  orderedPreferences: _preferences.values.toList(),
+                  onCustomize: _openAiCustomization,
+                  onClear: _preferences.isEmpty ? null : _clearPreferences,
+                ),
+                const SizedBox(height: 24),
+                _MetricsHighlights(plan: _currentPlan, strings: strings),
+                const SizedBox(height: 24),
+                Text(
+                  strings.planWeeklyMealsTitle,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF2F4858),
+                      ),
+                ),
+                const SizedBox(height: 16),
+                ..._currentPlan.mealPlan
+                    .map(
+                      (day) => _MealDayCard(
+                        day: day,
+                        language: controller.language,
+                      ),
+                    )
+                    .toList(),
+              ],
             ),
-            const SizedBox(height: 16),
-            ...plan.mealPlan.map((day) => _MealDayCard(day: day)),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
 class _PlanHeader extends StatelessWidget {
-  const _PlanHeader({required this.plan});
+  const _PlanHeader({required this.plan, required this.strings});
 
   final WeightPlan plan;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -633,7 +1184,7 @@ class _PlanHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'OlÃ¡, ${plan.name}! ð',
+            strings.planGreeting(plan.name),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 22,
@@ -642,7 +1193,7 @@ class _PlanHeader extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Este Ã© o teu guia para perder ${plan.weeklyGoal.weeklyLossLabel} por semana.',
+            strings.planGuide(plan.weeklyGoal.weeklyLossLabel),
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 16,
@@ -655,9 +1206,10 @@ class _PlanHeader extends StatelessWidget {
 }
 
 class _MetricsHighlights extends StatelessWidget {
-  const _MetricsHighlights({required this.plan});
+  const _MetricsHighlights({required this.plan, required this.strings});
 
   final WeightPlan plan;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -665,7 +1217,7 @@ class _MetricsHighlights extends StatelessWidget {
       children: [
         Expanded(
           child: _HighlightCard(
-            title: 'IMC',
+            title: strings.planHighlightImc,
             value: plan.bmi.toStringAsFixed(1),
             description: plan.bmiStatus,
             color: const Color(0xFF4C89C6),
@@ -674,9 +1226,9 @@ class _MetricsHighlights extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(
           child: _HighlightCard(
-            title: 'Peso saudÃ¡vel',
+            title: strings.planHighlightHealthyWeight,
             value: '${plan.healthyWeight.toStringAsFixed(1)} kg',
-            description: 'Peso alvo recomendado',
+            description: strings.planHighlightHealthyWeightDescription,
             color: const Color(0xFF5ED2A0),
           ),
         ),
@@ -736,10 +1288,10 @@ class _HighlightCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             description,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 14,
               height: 1.4,
-              color: Colors.grey.shade600,
+              color: Color(0xFF52606D),
             ),
           ),
         ],
@@ -749,9 +1301,10 @@ class _HighlightCard extends StatelessWidget {
 }
 
 class _MealDayCard extends StatelessWidget {
-  const _MealDayCard({required this.day});
+  const _MealDayCard({required this.day, required this.language});
 
   final MealPlanDay day;
+  final AppLanguage language;
 
   @override
   Widget build(BuildContext context) {
@@ -773,7 +1326,7 @@ class _MealDayCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            day.dayLabel,
+            day.dayLabel.resolve(language),
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -797,7 +1350,7 @@ class _MealDayCard extends StatelessWidget {
                     child: const Icon(
                       Icons.restaurant,
                       color: Color(0xFF4C89C6),
-                      size: 18,
+                      size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -806,20 +1359,20 @@ class _MealDayCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          meal.title,
+                          meal.title.resolve(language),
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF2F4858),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          meal.description,
-                          style: TextStyle(
+                          meal.description.resolve(language),
+                          style: const TextStyle(
                             fontSize: 14,
-                            height: 1.4,
-                            color: Colors.grey.shade600,
+                            height: 1.5,
+                            color: Color(0xFF52606D),
                           ),
                         ),
                       ],
@@ -830,6 +1383,223 @@ class _MealDayCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AiAdjustmentCard extends StatelessWidget {
+  const _AiAdjustmentCard({
+    required this.strings,
+    required this.hasPreferences,
+    required this.matchedPreferences,
+    required this.orderedPreferences,
+    required this.onCustomize,
+    this.onClear,
+  });
+
+  final AppStrings strings;
+  final bool hasPreferences;
+  final Set<String> matchedPreferences;
+  final List<String> orderedPreferences;
+  final VoidCallback onCustomize;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F9FF),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFB6E0FE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome,
+                  color: Color(0xFF2563EB),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  strings.aiCardTitle,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1E3A8A),
+                      ),
+                ),
+              ),
+              if (hasPreferences && onClear != null)
+                TextButton(
+                  onPressed: onClear,
+                  child: Text(strings.aiClearButton),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            strings.aiCardDescription,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF1F2937),
+                  height: 1.45,
+                ),
+          ),
+          if (matchedPreferences.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              strings.aiActivePreferencesLabel,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1E3A8A),
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preference in orderedPreferences)
+                  if (matchedPreferences.contains(preference))
+                    Chip(
+                      label: Text(preference),
+                      backgroundColor: const Color(0xFFE0F2FE),
+                      labelStyle: const TextStyle(color: Color(0xFF1E3A8A)),
+                    ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: onCustomize,
+            icon: const Icon(Icons.tune),
+            label: Text(strings.aiCardButton),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2563EB),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AiPreferencesSheet extends StatefulWidget {
+  const _AiPreferencesSheet({
+    required this.initialValue,
+    required this.strings,
+  });
+
+  final String initialValue;
+  final AppStrings strings;
+
+  @override
+  State<_AiPreferencesSheet> createState() => _AiPreferencesSheetState();
+}
+
+class _AiPreferencesSheetState extends State<_AiPreferencesSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.12),
+              blurRadius: 24,
+              offset: const Offset(0, -6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.strings.aiSheetTitle,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1E3A8A),
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.strings.aiSheetSubtitle,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF566074),
+                    height: 1.5,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: widget.strings.aiSheetHint,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              textInputAction: TextInputAction.done,
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(widget.strings.aiCancelButton),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () =>
+                        Navigator.pop(context, _controller.text.trim()),
+                    child: Text(widget.strings.aiApplyButton),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -850,12 +1620,13 @@ class WeightPlanner {
   final double weightKg;
   final WeeklyGoal goal;
 
-  WeightPlan generatePlan() {
+  WeightPlan generatePlan({required AppLanguage language}) {
+    final strings = AppStrings(language);
     final bmi = _calculateBmi(weightKg, heightCm);
     final healthyWeight = _calculateHealthyWeight(heightCm);
     final weightToLose =
         (weightKg - healthyWeight).clamp(0, weightKg).toDouble();
-    final bmiStatus = _classifyBmi(bmi);
+    final bmiStatus = _classifyBmi(bmi, strings);
 
     final maintenanceCalories =
         _estimateMaintenanceCalories(weightKg, heightCm, age);
@@ -891,20 +1662,18 @@ class WeightPlanner {
 
   double _calculateHealthyWeight(double heightCm) {
     final heightM = heightCm / 100;
-    const targetBmi = 22.0;
-    return targetBmi * heightM * heightM;
+    return 22 * (heightM * heightM);
   }
 
-  String _classifyBmi(double bmi) {
-    if (bmi < 18.5) return 'Abaixo do peso';
-    if (bmi < 25) return 'Peso saudÃ¡vel';
-    if (bmi < 30) return 'Sobrepeso';
-    return 'Obesidade';
+  String _classifyBmi(double bmi, AppStrings strings) {
+    if (bmi < 18.5) return strings.bmiUnderweight;
+    if (bmi < 25) return strings.bmiHealthy;
+    if (bmi < 30) return strings.bmiOverweight;
+    return strings.bmiObese;
   }
 
   double _estimateMaintenanceCalories(
       double weightKg, double heightCm, int age) {
-    // FÃ³rmula Mifflin-St Jeor considerando atividade leve.
     final bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
     const activityFactor = 1.375;
     return bmr * activityFactor;
@@ -933,7 +1702,21 @@ class WeightPlan {
   final double maintenanceCalories;
   final double targetCalories;
   final List<MealPlanDay> mealPlan;
+
+  WeightPlan copyWith({List<MealPlanDay>? mealPlan}) => WeightPlan(
+        name: name,
+        weeklyGoal: weeklyGoal,
+        bmi: bmi,
+        bmiStatus: bmiStatus,
+        healthyWeight: healthyWeight,
+        weightToLose: weightToLose,
+        maintenanceCalories: maintenanceCalories,
+        targetCalories: targetCalories,
+        mealPlan: mealPlan ?? this.mealPlan,
+      );
 }
+
+enum MealTime { breakfast, snack, lunch, afternoonSnack, dinner }
 
 class MealPlanGenerator {
   MealPlanGenerator({required this.targetCalories});
@@ -941,124 +1724,500 @@ class MealPlanGenerator {
   final double targetCalories;
 
   List<MealPlanDay> generateWeeklyPlan() {
-    final days = [
-      'Segunda-feira',
-      'TerÃ§a-feira',
-      'Quarta-feira',
-      'Quinta-feira',
-      'Sexta-feira',
-      'SÃ¡bado',
-      'Domingo',
+    const days = [
+      LocalizedText(pt: 'Segunda-feira', en: 'Monday'),
+      LocalizedText(pt: 'Terça-feira', en: 'Tuesday'),
+      LocalizedText(pt: 'Quarta-feira', en: 'Wednesday'),
+      LocalizedText(pt: 'Quinta-feira', en: 'Thursday'),
+      LocalizedText(pt: 'Sexta-feira', en: 'Friday'),
+      LocalizedText(pt: 'Sábado', en: 'Saturday'),
+      LocalizedText(pt: 'Domingo', en: 'Sunday'),
     ];
 
-    final templates = _balancedTemplates();
-
-    return List.generate(days.length, (index) {
-      final template = templates[index % templates.length];
-      return MealPlanDay(dayLabel: days[index], meals: template);
-    });
-  }
-
-  List<List<Meal>> _balancedTemplates() {
     final calories = targetCalories.round();
     final breakfastCalories = (calories * 0.25).round();
     final lunchCalories = (calories * 0.35).round();
     final dinnerCalories = (calories * 0.25).round();
     final snacksCalories =
         calories - breakfastCalories - lunchCalories - dinnerCalories;
+    final snackCaloriesEach = (snacksCalories / 2).round();
 
-    return [
-      [
-        Meal(
-          title: 'Pequeno-almoÃ§o ~${breakfastCalories} kcal',
-          description:
-              'Iogurte grego natural com granola integral, frutos vermelhos frescos e sementes de chia.',
-        ),
-        Meal(
-          title: 'Snack ~${(snacksCalories / 2).round()} kcal',
-          description:
-              'MaÃ§Ã£ com manteiga de amendoim natural e chÃ¡ sem aÃ§Ãºcar.',
-        ),
-        Meal(
-          title: 'AlmoÃ§o ~${lunchCalories} kcal',
-          description:
-              'Salada de quinoa com peito de frango grelhado, abacate, rÃºcula e tomate cherry.',
-        ),
-        Meal(
-          title: 'Lanche ~${(snacksCalories / 2).round()} kcal',
-          description:
-              'Batido de proteÃ­na com espinafres, banana e bebida vegetal sem aÃ§Ãºcar.',
-        ),
-        Meal(
-          title: 'Jantar ~${dinnerCalories} kcal',
-          description:
-              'SalmÃ£o assado com legumes salteados e purÃ© de couve-flor.',
-        ),
-      ],
-      [
-        Meal(
-          title: 'Pequeno-almoÃ§o ~${breakfastCalories} kcal',
-          description:
-              'Overnight oats com leite magro, sementes de linhaÃ§a, morangos e noz.',
-        ),
-        Meal(
-          title: 'Snack ~${(snacksCalories / 2).round()} kcal',
-          description: 'Palitos de cenoura e pepino com hÃºmus.',
-        ),
-        Meal(
-          title: 'AlmoÃ§o ~${lunchCalories} kcal',
-          description:
-              'Wrap integral com peru, queijo fresco, espinafres e tomate.',
-        ),
-        Meal(
-          title: 'Lanche ~${(snacksCalories / 2).round()} kcal',
-          description: 'Pudim de chia com manga e coco ralado sem aÃ§Ãºcar.',
-        ),
-        Meal(
-          title: 'Jantar ~${dinnerCalories} kcal',
-          description:
-              'TilÃ¡pia grelhada com arroz integral e salada de feijÃ£o verde.',
-        ),
-      ],
-      [
-        Meal(
-          title: 'Pequeno-almoÃ§o ~${breakfastCalories} kcal',
-          description:
-              'Omelete de claras com espinafres, cogumelos e pÃ£o integral.',
-        ),
-        Meal(
-          title: 'Snack ~${(snacksCalories / 2).round()} kcal',
-          description: 'Iogurte natural com frutos secos e mel.',
-        ),
-        Meal(
-          title: 'AlmoÃ§o ~${lunchCalories} kcal',
-          description:
-              'Tigela buda com tofu, batata-doce assada, couve roxa e molho tahini.',
-        ),
-        Meal(
-          title: 'Lanche ~${(snacksCalories / 2).round()} kcal',
-          description: 'PÃªra com queijo quark magro e canela.',
-        ),
-        Meal(
-          title: 'Jantar ~${dinnerCalories} kcal',
-          description:
-              'Peito de peru assado com couscous integral e salada mediterrÃ¢nica.',
-        ),
-      ],
-    ];
+    List<Meal> templateOne() => [
+          Meal(
+            type: MealTime.breakfast,
+            title: LocalizedText(
+              pt: 'Pequeno-almoço ~${breakfastCalories} kcal',
+              en: 'Breakfast ~${breakfastCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Iogurte grego natural com granola integral, frutos vermelhos frescos e sementes de chia.',
+              en:
+                  'Plain Greek yogurt with whole-grain granola, fresh berries and chia seeds.',
+            ),
+          ),
+          Meal(
+            type: MealTime.snack,
+            title: LocalizedText(
+              pt: 'Snack ~${snackCaloriesEach} kcal',
+              en: 'Snack ~${snackCaloriesEach} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Maçã com manteiga de amendoim natural e chá sem açúcar.',
+              en: 'Apple with natural peanut butter and unsweetened tea.',
+            ),
+          ),
+          Meal(
+            type: MealTime.lunch,
+            title: LocalizedText(
+              pt: 'Almoço ~${lunchCalories} kcal',
+              en: 'Lunch ~${lunchCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Salada de quinoa com peito de frango grelhado, abacate, rúcula e tomate cherry.',
+              en:
+                  'Quinoa salad with grilled chicken breast, avocado, rocket and cherry tomatoes.',
+            ),
+          ),
+          Meal(
+            type: MealTime.afternoonSnack,
+            title: LocalizedText(
+              pt: 'Lanche ~${snackCaloriesEach} kcal',
+              en: 'Afternoon snack ~${snackCaloriesEach} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Batido de proteína com espinafres, banana e bebida vegetal sem açúcar.',
+              en:
+                  'Protein smoothie with spinach, banana and unsweetened plant-based milk.',
+            ),
+          ),
+          Meal(
+            type: MealTime.dinner,
+            title: LocalizedText(
+              pt: 'Jantar ~${dinnerCalories} kcal',
+              en: 'Dinner ~${dinnerCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Salmão assado com legumes salteados e puré de couve-flor.',
+              en:
+                  'Baked salmon with sautéed vegetables and cauliflower mash.',
+            ),
+          ),
+        ];
+
+    List<Meal> templateTwo() => [
+          Meal(
+            type: MealTime.breakfast,
+            title: LocalizedText(
+              pt: 'Pequeno-almoço ~${breakfastCalories} kcal',
+              en: 'Breakfast ~${breakfastCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Overnight oats com leite magro, sementes de linhaça, morangos e noz.',
+              en:
+                  'Overnight oats with skimmed milk, flax seeds, strawberries and walnuts.',
+            ),
+          ),
+          Meal(
+            type: MealTime.snack,
+            title: LocalizedText(
+              pt: 'Snack ~${snackCaloriesEach} kcal',
+              en: 'Snack ~${snackCaloriesEach} kcal',
+            ),
+            description: const LocalizedText(
+              pt: 'Palitos de cenoura e pepino com húmus.',
+              en: 'Carrot and cucumber sticks with hummus.',
+            ),
+          ),
+          Meal(
+            type: MealTime.lunch,
+            title: LocalizedText(
+              pt: 'Almoço ~${lunchCalories} kcal',
+              en: 'Lunch ~${lunchCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Wrap integral com peru, queijo fresco, espinafres e tomate.',
+              en:
+                  'Whole-wheat wrap with turkey, fresh cheese, spinach and tomato.',
+            ),
+          ),
+          Meal(
+            type: MealTime.afternoonSnack,
+            title: LocalizedText(
+              pt: 'Lanche ~${snackCaloriesEach} kcal',
+              en: 'Afternoon snack ~${snackCaloriesEach} kcal',
+            ),
+            description: const LocalizedText(
+              pt: 'Pudim de chia com manga e coco ralado sem açúcar.',
+              en: 'Chia pudding with mango and unsweetened shredded coconut.',
+            ),
+          ),
+          Meal(
+            type: MealTime.dinner,
+            title: LocalizedText(
+              pt: 'Jantar ~${dinnerCalories} kcal',
+              en: 'Dinner ~${dinnerCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Tilápia grelhada com arroz integral e salada de feijão verde.',
+              en:
+                  'Grilled tilapia with brown rice and green bean salad.',
+            ),
+          ),
+        ];
+
+    List<Meal> templateThree() => [
+          Meal(
+            type: MealTime.breakfast,
+            title: LocalizedText(
+              pt: 'Pequeno-almoço ~${breakfastCalories} kcal',
+              en: 'Breakfast ~${breakfastCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Omelete de claras com espinafres, cogumelos e pão integral.',
+              en:
+                  'Egg-white omelette with spinach, mushrooms and whole-grain bread.',
+            ),
+          ),
+          Meal(
+            type: MealTime.snack,
+            title: LocalizedText(
+              pt: 'Snack ~${snackCaloriesEach} kcal',
+              en: 'Snack ~${snackCaloriesEach} kcal',
+            ),
+            description: const LocalizedText(
+              pt: 'Iogurte natural com frutos secos e mel.',
+              en: 'Natural yogurt with nuts and honey.',
+            ),
+          ),
+          Meal(
+            type: MealTime.lunch,
+            title: LocalizedText(
+              pt: 'Almoço ~${lunchCalories} kcal',
+              en: 'Lunch ~${lunchCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Tigela buda com tofu, batata-doce assada, couve roxa e molho tahini.',
+              en:
+                  'Buddha bowl with tofu, roasted sweet potato, red cabbage and tahini dressing.',
+            ),
+          ),
+          Meal(
+            type: MealTime.afternoonSnack,
+            title: LocalizedText(
+              pt: 'Lanche ~${snackCaloriesEach} kcal',
+              en: 'Afternoon snack ~${snackCaloriesEach} kcal',
+            ),
+            description: const LocalizedText(
+              pt: 'Pêra com queijo quark magro e canela.',
+              en: 'Pear with low-fat quark cheese and cinnamon.',
+            ),
+          ),
+          Meal(
+            type: MealTime.dinner,
+            title: LocalizedText(
+              pt: 'Jantar ~${dinnerCalories} kcal',
+              en: 'Dinner ~${dinnerCalories} kcal',
+            ),
+            description: const LocalizedText(
+              pt:
+                  'Peito de peru assado com couscous integral e salada mediterrânica.',
+              en:
+                  'Roasted turkey breast with whole-grain couscous and Mediterranean salad.',
+            ),
+          ),
+        ];
+
+    final templates = [templateOne, templateTwo, templateThree];
+
+    return List.generate(days.length, (index) {
+      final meals = templates[index % templates.length]();
+      return MealPlanDay(dayLabel: days[index], meals: meals);
+    });
   }
 }
 
 class MealPlanDay {
   MealPlanDay({required this.dayLabel, required this.meals});
 
-  final String dayLabel;
+  final LocalizedText dayLabel;
   final List<Meal> meals;
+
+  MealPlanDay copyWith({LocalizedText? dayLabel, List<Meal>? meals}) =>
+      MealPlanDay(
+        dayLabel: dayLabel ?? this.dayLabel,
+        meals: meals ?? this.meals,
+      );
 }
 
 class Meal {
-  Meal({required this.title, required this.description});
+  Meal({required this.title, required this.description, required this.type});
 
-  final String title;
-  final String description;
+  final LocalizedText title;
+  final LocalizedText description;
+  final MealTime type;
+
+  Meal copyWith({LocalizedText? title, LocalizedText? description}) => Meal(
+        title: title ?? this.title,
+        description: description ?? this.description,
+        type: type,
+      );
+}
+
+class MealPreferenceResult {
+  const MealPreferenceResult({required this.mealPlan, required this.matched});
+
+  final List<MealPlanDay> mealPlan;
+  final Set<String> matched;
+
+  bool get applied => matched.isNotEmpty;
+}
+
+class MealSwap {
+  const MealSwap({
+    required this.triggers,
+    required this.mealTimes,
+    required this.matchingKeywords,
+    required this.replacementPt,
+    required this.replacementEn,
+  });
+
+  final List<String> triggers;
+  final Set<MealTime> mealTimes;
+  final List<String> matchingKeywords;
+  final String replacementPt;
+  final String replacementEn;
+
+  bool matchesMeal(Meal meal) {
+    final descriptionPt = normalizeText(meal.description.pt);
+    final descriptionEn = normalizeText(meal.description.en);
+    return matchingKeywords.any(
+      (keyword) =>
+          descriptionPt.contains(keyword) || descriptionEn.contains(keyword),
+    );
+  }
+}
+
+class MealPreferenceAdapter {
+  static MealPreferenceResult apply({
+    required List<MealPlanDay> basePlan,
+    required Map<String, String> preferences,
+  }) {
+    if (preferences.isEmpty) {
+      return MealPreferenceResult(mealPlan: basePlan, matched: const {});
+    }
+
+    final entries = preferences.entries.toList();
+    final List<MealPlanDay> updatedDays = [];
+    final matched = <String>{};
+    var changed = false;
+
+    for (final day in basePlan) {
+      final List<Meal> updatedMeals = [];
+      for (final meal in day.meals) {
+        Meal? replacement;
+        for (final entry in entries) {
+          final swap = _findSwap(entry.key);
+          if (swap == null) continue;
+          if (!swap.mealTimes.contains(meal.type)) continue;
+          if (!swap.matchesMeal(meal)) continue;
+
+          replacement = meal.copyWith(
+            description: LocalizedText(
+              pt: '${swap.replacementPt} (ajustado para evitar ${entry.value}).',
+              en: '${swap.replacementEn} (adjusted to avoid ${entry.value}).',
+            ),
+          );
+          matched.add(entry.value);
+          changed = true;
+          break;
+        }
+        updatedMeals.add(replacement ?? meal);
+      }
+      updatedDays.add(day.copyWith(meals: updatedMeals));
+    }
+
+    return MealPreferenceResult(
+      mealPlan: changed ? updatedDays : basePlan,
+      matched: matched,
+    );
+  }
+
+  static MealSwap? _findSwap(String normalizedPreference) {
+    for (final swap in _swaps) {
+      if (swap.triggers.contains(normalizedPreference)) {
+        return swap;
+      }
+    }
+    return null;
+  }
+
+  static final List<MealSwap> _swaps = [
+    MealSwap(
+      triggers: [
+        'frango',
+        'chicken',
+        'peru',
+        'turkey',
+        'carne branca',
+        'white meat',
+      ],
+      mealTimes: {MealTime.lunch, MealTime.dinner},
+      matchingKeywords: ['frango', 'chicken', 'peru', 'turkey'],
+      replacementPt:
+          'Salada mediterrânica de grão-de-bico com legumes grelhados e molho de limão.',
+      replacementEn:
+          'Mediterranean chickpea salad with grilled vegetables and lemon dressing.',
+    ),
+    MealSwap(
+      triggers: [
+        'peixe',
+        'fish',
+        'salmão',
+        'salmao',
+        'tilapia',
+        'tilápia',
+        'marisco',
+        'seafood',
+      ],
+      mealTimes: {MealTime.dinner},
+      matchingKeywords: ['salm', 'peixe', 'fish', 'tilapia', 'seafood'],
+      replacementPt:
+          'Tacos de feijão preto com milho grelhado e guacamole fresco.',
+      replacementEn:
+          'Black bean tacos with grilled corn and fresh guacamole.',
+    ),
+    MealSwap(
+      triggers: [
+        'lactose',
+        'dairy',
+        'leite',
+        'milk',
+        'queijo',
+        'cheese',
+        'iogurte',
+        'yogurt',
+        'quark',
+        'lactose free',
+      ],
+      mealTimes: {
+        MealTime.breakfast,
+        MealTime.snack,
+        MealTime.afternoonSnack,
+      },
+      matchingKeywords: [
+        'iogurte',
+        'yogurt',
+        'leite',
+        'milk',
+        'queijo',
+        'cheese',
+        'quark',
+        'lactose',
+        'dairy',
+      ],
+      replacementPt:
+          'Tigela de aveia com bebida vegetal quente, sementes de abóbora e frutos vermelhos.',
+      replacementEn:
+          'Warm oats with plant-based milk, pumpkin seeds and berries.',
+    ),
+    MealSwap(
+      triggers: ['banana'],
+      mealTimes: {MealTime.afternoonSnack},
+      matchingKeywords: ['banana'],
+      replacementPt:
+          'Batido de frutos vermelhos com aveia e bebida vegetal sem açúcar.',
+      replacementEn:
+          'Berry smoothie with oats and unsweetened plant-based milk.',
+    ),
+    MealSwap(
+      triggers: ['quinoa'],
+      mealTimes: {MealTime.lunch, MealTime.dinner},
+      matchingKeywords: ['quinoa'],
+      replacementPt:
+          'Salada de bulgur integral com grão-de-bico, pepino e ervas frescas.',
+      replacementEn:
+          'Whole-grain bulgur salad with chickpeas, cucumber and fresh herbs.',
+    ),
+    MealSwap(
+      triggers: ['tofu'],
+      mealTimes: {MealTime.lunch, MealTime.dinner},
+      matchingKeywords: ['tofu'],
+      replacementPt:
+          'Estufado de grão-de-bico com legumes mediterrânicos e molho de tomate leve.',
+      replacementEn:
+          'Chickpea stew with Mediterranean vegetables and light tomato sauce.',
+    ),
+    MealSwap(
+      triggers: ['chia'],
+      mealTimes: {
+        MealTime.breakfast,
+        MealTime.snack,
+        MealTime.afternoonSnack,
+      },
+      matchingKeywords: ['chia'],
+      replacementPt:
+          'Granola crocante com bebida vegetal e frutos secos tostados.',
+      replacementEn:
+          'Crunchy granola with plant-based milk and toasted dried fruit.',
+    ),
+    MealSwap(
+      triggers: [
+        'amendoim',
+        'peanut',
+        'noz',
+        'nozes',
+        'nuts',
+        'amêndoa',
+        'amendoa',
+        'almond',
+        'avelã',
+        'avela',
+        'hazelnut',
+      ],
+      mealTimes: {MealTime.breakfast, MealTime.snack},
+      matchingKeywords: [
+        'amendoim',
+        'peanut',
+        'noz',
+        'nozes',
+        'nuts',
+        'amendoa',
+        'almond',
+        'avela',
+        'hazelnut',
+      ],
+      replacementPt:
+          'Bolachas de arroz integral com geleia de frutos vermelhos sem açúcar.',
+      replacementEn:
+          'Brown rice cakes with sugar-free berry jam.',
+    ),
+    MealSwap(
+      triggers: ['espinafres', 'spinach'],
+      mealTimes: {MealTime.afternoonSnack, MealTime.lunch},
+      matchingKeywords: ['espinafre', 'spinach', 'espinafres'],
+      replacementPt:
+          'Salada de alface romana com edamame, tomate e vinagrete de sésamo.',
+      replacementEn:
+          'Romaine salad with edamame, tomato and sesame vinaigrette.',
+    ),
+    MealSwap(
+      triggers: ['cenoura', 'carrot', 'pepino', 'cucumber'],
+      mealTimes: {MealTime.snack},
+      matchingKeywords: ['cenoura', 'carrot', 'pepino', 'cucumber'],
+      replacementPt:
+          'Palitos de pimento e aipo com guacamole leve de ervas.',
+      replacementEn:
+          'Bell pepper and celery sticks with light herb guacamole.',
+    ),
+  ];
 }
