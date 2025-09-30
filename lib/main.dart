@@ -26,6 +26,7 @@ class _WeightOffAppState extends State<WeightOffApp> {
     super.dispose();
   }
 
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -240,7 +241,13 @@ class AppStrings {
   String get formBodyMeasurements =>
       isPt ? 'Medidas corporais' : 'Body measurements';
 
-  String get formHeightLabel => isPt ? 'Altura (cm)' : 'Height (cm)';
+  String get formHeightLabelMetric =>
+      isPt ? 'Altura (cm)' : 'Height (cm)';
+
+  String get formHeightLabelImperial =>
+      isPt ? 'Altura (ft)' : 'Height (ft)';
+
+  String get formHeightLabel => formHeightLabelMetric;
 
   String get formHeightEmptyError =>
       isPt ? 'Indica a tua altura' : 'Tell us your height';
@@ -249,8 +256,13 @@ class AppStrings {
       ? 'Insere uma altura entre 120 e 220 cm'
       : 'Enter a height between 120 and 220 cm';
 
-  String get formWeightLabel =>
+  String get formWeightLabelMetric =>
       isPt ? 'Peso atual (kg)' : 'Current weight (kg)';
+
+  String get formWeightLabelImperial =>
+      isPt ? 'Peso atual (lb)' : 'Current weight (lb)';
+
+  String get formWeightLabel => formWeightLabelMetric;
 
   String get formWeightEmptyError =>
       isPt ? 'Indica o teu peso' : 'Tell us your weight';
@@ -259,6 +271,14 @@ class AppStrings {
       ? 'Insere um peso entre 40 e 220 kg'
       : 'Enter a weight between 40 and 220 kg';
 
+  String get unitToggleLabel => isPt ? 'Unidades' : 'Units';
+
+  String get unitToggleMetric =>
+      isPt ? 'Usar cm / kg' : 'Use cm / kg';
+
+  String get unitToggleImperial =>
+      isPt ? 'Usar ft / lb' : 'Use ft / lb';
+
   String get formWeeklyGoalLabel =>
       isPt ? 'Objetivo semanal' : 'Weekly goal';
 
@@ -266,16 +286,21 @@ class AppStrings {
       ? 'Ver plano personalizado'
       : 'See personalised plan';
 
-  String get goalHalfTitle => isPt
-      ? 'Perder 0,5 kg/semana'
-      : 'Lose 0.5 kg/week';
+  String get goalHalfTitleMetric =>
+      isPt ? 'Perder 0,5 kg/semana' : 'Lose 0.5 kg/week';
+
+  String get goalHalfTitleImperial =>
+      isPt ? 'Perder 1 lb/semana' : 'Lose 1 lb/week';
 
   String get goalHalfDescription => isPt
       ? 'Défice moderado, sustentável e mais fácil de manter.'
       : 'Moderate deficit, sustainable and easier to maintain.';
 
-  String get goalOneTitle =>
+  String get goalOneTitleMetric =>
       isPt ? 'Perder 1 kg/semana' : 'Lose 1 kg/week';
+
+  String get goalOneTitleImperial =>
+      isPt ? 'Perder 2 lb/semana' : 'Lose 2 lb/week';
 
   String get goalOneDescription => isPt
       ? 'Défice mais agressivo para resultados rápidos.'
@@ -646,6 +671,8 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return LanguageBuilder(
       builder: (context, strings, controller) {
+        final theme = Theme.of(context);
+
         Widget buildHero() {
           return Container(
             decoration: BoxDecoration(
@@ -663,9 +690,26 @@ class WelcomeScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(32),
               child: AspectRatio(
                 aspectRatio: 4 / 3,
-                child: Image.asset(
-                  'flutter_01.png',
-                  fit: BoxFit.cover,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.network(
+                      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=80',
+                      fit: BoxFit.cover,
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.black.withOpacity(0.45),
+                            Colors.black.withOpacity(0.15),
+                          ],
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -786,7 +830,17 @@ class WelcomeScreen extends StatelessWidget {
                               alignment: Alignment.topRight,
                               child: LanguageMenuButton(),
                             ),
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Weight Off',
+                              style: theme.textTheme.displaySmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: const Color(0xFF1F3A5F),
+                                    letterSpacing: 1.2,
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 20),
                             Expanded(
                               child: Row(
                                 children: [
@@ -818,7 +872,18 @@ class WelcomeScreen extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: LanguageMenuButton(),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          'Weight Off',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF1F3A5F),
+                                letterSpacing: 1.1,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
                       buildHero(),
                       const SizedBox(height: 32),
                       buildCopy(),
@@ -857,6 +922,7 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
   final _ageController = TextEditingController();
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
+  bool _useMetric = true;
   WeeklyGoal? _goal = WeeklyGoal.halfKilo;
 
   @override
@@ -868,6 +934,62 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
     super.dispose();
   }
 
+  void _toggleUnits() {
+    setState(() {
+      final heightValue = _tryParseController(_heightController.text);
+      final weightValue = _tryParseController(_weightController.text);
+
+      if (_useMetric) {
+        if (heightValue != null) {
+          final feet = _centimetersToFeet(heightValue);
+          _heightController.text = _formatNumber(feet, fractionDigits: 2);
+        }
+        if (weightValue != null) {
+          final pounds = _kilogramsToPounds(weightValue);
+          _weightController.text = _formatNumber(pounds, fractionDigits: 1);
+        }
+      } else {
+        if (heightValue != null) {
+          final centimeters = _feetToCentimeters(heightValue);
+          _heightController.text = _formatNumber(centimeters, fractionDigits: 1);
+        }
+        if (weightValue != null) {
+          final kilograms = _poundsToKilograms(weightValue);
+          _weightController.text = _formatNumber(kilograms, fractionDigits: 1);
+        }
+      }
+
+      _useMetric = !_useMetric;
+    });
+  }
+
+  double? _tryParseController(String value) {
+    final sanitized = value.trim().replaceAll(',', '.');
+    if (sanitized.isEmpty) return null;
+    return double.tryParse(sanitized);
+  }
+
+  String _formatNumber(double value, {int fractionDigits = 2}) {
+    var formatted = value.toStringAsFixed(fractionDigits);
+    if (formatted.contains('.')) {
+      while (formatted.endsWith('0')) {
+        formatted = formatted.substring(0, formatted.length - 1);
+      }
+      if (formatted.endsWith('.')) {
+        formatted = formatted.substring(0, formatted.length - 1);
+      }
+    }
+    return formatted;
+  }
+
+  double _feetToCentimeters(double feet) => feet * 30.48;
+
+  double _centimetersToFeet(double centimeters) => centimeters / 30.48;
+
+  double _poundsToKilograms(double pounds) => pounds * 0.45359237;
+
+  double _kilogramsToPounds(double kilograms) => kilograms * 2.2046226218;
+
   void _submit() {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -877,10 +999,12 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
 
     final String name = _nameController.text.trim();
     final int age = int.parse(_ageController.text);
-    final double heightCm =
+    final double rawHeight =
         double.parse(_heightController.text.replaceAll(',', '.'));
-    final double weightKg =
+    final double rawWeight =
         double.parse(_weightController.text.replaceAll(',', '.'));
+    final double heightCm = _useMetric ? rawHeight : _feetToCentimeters(rawHeight);
+    final double weightKg = _useMetric ? rawWeight : _poundsToKilograms(rawWeight);
     final WeeklyGoal goal = _goal ?? WeeklyGoal.halfKilo;
 
     final planner = WeightPlanner(
@@ -956,18 +1080,31 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
                   _InputSection(
                     title: strings.formBodyMeasurements,
                     children: [
+                      _UnitToggleButton(
+                        useMetric: _useMetric,
+                        strings: strings,
+                        onToggle: _toggleUnits,
+                      ),
+                      const SizedBox(height: 12),
                       _buildTextField(
                         controller: _heightController,
-                        label: strings.formHeightLabel,
+                        label: _useMetric
+                            ? strings.formHeightLabelMetric
+                            : strings.formHeightLabelImperial,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return strings.formHeightEmptyError;
                           }
-                          final height =
+                          final parsed =
                               double.tryParse(value.replaceAll(',', '.'));
-                          if (height == null || height < 120 || height > 220) {
+                          if (parsed == null) {
+                            return strings.formHeightEmptyError;
+                          }
+                          final heightCm =
+                              _useMetric ? parsed : _feetToCentimeters(parsed);
+                          if (heightCm < 120 || heightCm > 220) {
                             return strings.formHeightRangeError;
                           }
                           return null;
@@ -975,16 +1112,23 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
                       ),
                       _buildTextField(
                         controller: _weightController,
-                        label: strings.formWeightLabel,
+                        label: _useMetric
+                            ? strings.formWeightLabelMetric
+                            : strings.formWeightLabelImperial,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         validator: (value) {
-                          if (value == null || value.isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return strings.formWeightEmptyError;
                           }
-                          final weight =
+                          final parsed =
                               double.tryParse(value.replaceAll(',', '.'));
-                          if (weight == null || weight < 40 || weight > 220) {
+                          if (parsed == null) {
+                            return strings.formWeightEmptyError;
+                          }
+                          final weightKg =
+                              _useMetric ? parsed : _poundsToKilograms(parsed);
+                          if (weightKg < 40 || weightKg > 220) {
                             return strings.formWeightRangeError;
                           }
                           return null;
@@ -1002,6 +1146,7 @@ class _MetricsFormScreenState extends State<MetricsFormScreen> {
                           setState(() => _goal = value);
                         },
                         strings: strings,
+                        useImperial: !_useMetric,
                       ),
                     ],
                   ),
@@ -1087,11 +1232,13 @@ class _GoalSelector extends StatelessWidget {
     required this.goal,
     required this.onChanged,
     required this.strings,
+    required this.useImperial,
   });
 
   final WeeklyGoal goal;
   final ValueChanged<WeeklyGoal> onChanged;
   final AppStrings strings;
+  final bool useImperial;
 
   @override
   Widget build(BuildContext context) {
@@ -1099,7 +1246,9 @@ class _GoalSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _GoalTile(
-          title: strings.goalHalfTitle,
+          title: useImperial
+              ? strings.goalHalfTitleImperial
+              : strings.goalHalfTitleMetric,
           description: strings.goalHalfDescription,
           value: WeeklyGoal.halfKilo,
           groupValue: goal,
@@ -1108,7 +1257,9 @@ class _GoalSelector extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _GoalTile(
-          title: strings.goalOneTitle,
+          title: useImperial
+              ? strings.goalOneTitleImperial
+              : strings.goalOneTitleMetric,
           description: strings.goalOneDescription,
           value: WeeklyGoal.oneKilo,
           groupValue: goal,
@@ -1199,6 +1350,37 @@ class _GoalTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UnitToggleButton extends StatelessWidget {
+  const _UnitToggleButton({
+    required this.useMetric,
+    required this.onToggle,
+    required this.strings,
+  });
+
+  final bool useMetric;
+  final VoidCallback onToggle;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = useMetric ? strings.unitToggleImperial : strings.unitToggleMetric;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: OutlinedButton.icon(
+        onPressed: onToggle,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+        icon: const Icon(Icons.swap_horiz, size: 18),
+        label: Text(label),
       ),
     );
   }
@@ -1943,6 +2125,26 @@ class _MealDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+  TextSpan _buildDescriptionSpan(String text, TextStyle baseStyle) {
+    const highlightColor = Color(0xFFCC6B6B);
+    final match = RegExp(r'\((?:evitando|avoiding): [^)]+\)').firstMatch(text);
+    if (match == null) {
+      return TextSpan(text: text, style: baseStyle);
+    }
+    return TextSpan(
+      style: baseStyle,
+      children: [
+        TextSpan(text: text.substring(0, match.start)),
+        TextSpan(
+          text: match.group(0),
+          style: baseStyle.copyWith(color: highlightColor),
+        ),
+        TextSpan(text: text.substring(match.end)),
+      ],
+    );
+  }
+
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
@@ -2002,12 +2204,14 @@ class _MealDayCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          meal.description.resolve(language),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            height: 1.5,
-                            color: Color(0xFF52606D),
+                        RichText(
+                          text: _buildDescriptionSpan(
+                            meal.description.resolve(language),
+                            const TextStyle(
+                              fontSize: 14,
+                              height: 1.5,
+                              color: Color(0xFF52606D),
+                            ),
                           ),
                         ),
                       ],
@@ -2439,10 +2643,8 @@ class MealPlanGenerator {
               en: 'Breakfast ~${breakfastCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Iogurte grego natural com granola integral, frutos vermelhos frescos e sementes de chia.',
-              en:
-                  'Plain Greek yogurt with whole-grain granola, fresh berries and chia seeds.',
+              pt: 'Tosta de pão integral com queijo fresco e rodelas de tomate.',
+              en: 'Whole-grain toast with cottage cheese and tomato slices.',
             ),
           ),
           Meal(
@@ -2452,9 +2654,8 @@ class MealPlanGenerator {
               en: 'Snack ~${snackCaloriesEach} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Maçã com manteiga de amendoim natural e chá sem açúcar.',
-              en: 'Apple with natural peanut butter and unsweetened tea.',
+              pt: 'Iogurte natural com uma colher de mel.',
+              en: 'Plain yogurt with a spoon of honey.',
             ),
           ),
           Meal(
@@ -2464,10 +2665,8 @@ class MealPlanGenerator {
               en: 'Lunch ~${lunchCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Salada de quinoa com peito de frango grelhado, abacate, rúcula e tomate cherry.',
-              en:
-                  'Quinoa salad with grilled chicken breast, avocado, rocket and cherry tomatoes.',
+              pt: 'Tigela de arroz integral com frango grelhado em tiras e brócolos.',
+              en: 'Brown rice bowl with sliced grilled chicken and broccoli.',
             ),
           ),
           Meal(
@@ -2477,10 +2676,8 @@ class MealPlanGenerator {
               en: 'Afternoon snack ~${snackCaloriesEach} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Batido de proteína com espinafres, banana e bebida vegetal sem açúcar.',
-              en:
-                  'Protein smoothie with spinach, banana and unsweetened plant-based milk.',
+              pt: 'Batido rápido de banana com leite magro e aveia.',
+              en: 'Quick banana smoothie with low-fat milk and oats.',
             ),
           ),
           Meal(
@@ -2490,14 +2687,11 @@ class MealPlanGenerator {
               en: 'Dinner ~${dinnerCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Salmão assado com legumes salteados e puré de couve-flor.',
-              en:
-                  'Baked salmon with sautéed vegetables and cauliflower mash.',
+              pt: 'Ovos mexidos com espinafres e uma fatia de pão integral.',
+              en: 'Scrambled eggs with spinach and a slice of whole-grain bread.',
             ),
           ),
         ];
-
     List<Meal> templateTwo() => [
           Meal(
             type: MealTime.breakfast,
@@ -2506,10 +2700,8 @@ class MealPlanGenerator {
               en: 'Breakfast ~${breakfastCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Overnight oats com leite magro, sementes de linhaça, morangos e noz.',
-              en:
-                  'Overnight oats with skimmed milk, flax seeds, strawberries and walnuts.',
+              pt: 'Aveia instantânea preparada com leite e pedaços de maçã.',
+              en: 'Instant oats made with milk and chopped apple.',
             ),
           ),
           Meal(
@@ -2519,8 +2711,8 @@ class MealPlanGenerator {
               en: 'Snack ~${snackCaloriesEach} kcal',
             ),
             description: const LocalizedText(
-              pt: 'Palitos de cenoura e pepino com húmus.',
-              en: 'Carrot and cucumber sticks with hummus.',
+              pt: 'Pequeno punhado de frutos secos simples.',
+              en: 'Small handful of mixed nuts.',
             ),
           ),
           Meal(
@@ -2530,10 +2722,8 @@ class MealPlanGenerator {
               en: 'Lunch ~${lunchCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Wrap integral com peru, queijo fresco, espinafres e tomate.',
-              en:
-                  'Whole-wheat wrap with turkey, fresh cheese, spinach and tomato.',
+              pt: 'Salada rápida de atum com feijão branco e milho enlatado.',
+              en: 'Quick tuna salad with canned white beans and corn.',
             ),
           ),
           Meal(
@@ -2543,8 +2733,8 @@ class MealPlanGenerator {
               en: 'Afternoon snack ~${snackCaloriesEach} kcal',
             ),
             description: const LocalizedText(
-              pt: 'Pudim de chia com manga e coco ralado sem açúcar.',
-              en: 'Chia pudding with mango and unsweetened shredded coconut.',
+              pt: 'Bolachas de arroz com queijo fresco batido.',
+              en: 'Rice cakes with whipped cottage cheese.',
             ),
           ),
           Meal(
@@ -2554,14 +2744,11 @@ class MealPlanGenerator {
               en: 'Dinner ~${dinnerCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Tilápia grelhada com arroz integral e salada de feijão verde.',
-              en:
-                  'Grilled tilapia with brown rice and green bean salad.',
+              pt: 'Peito de peru grelhado com batata-doce assada e brócolos.',
+              en: 'Grilled turkey breast with baked sweet potato and broccoli.',
             ),
           ),
         ];
-
     List<Meal> templateThree() => [
           Meal(
             type: MealTime.breakfast,
@@ -2570,10 +2757,8 @@ class MealPlanGenerator {
               en: 'Breakfast ~${breakfastCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Omelete de claras com espinafres, cogumelos e pão integral.',
-              en:
-                  'Egg-white omelette with spinach, mushrooms and whole-grain bread.',
+              pt: 'Iogurte grego natural com granola simples.',
+              en: 'Plain Greek yogurt with simple granola.',
             ),
           ),
           Meal(
@@ -2583,8 +2768,8 @@ class MealPlanGenerator {
               en: 'Snack ~${snackCaloriesEach} kcal',
             ),
             description: const LocalizedText(
-              pt: 'Iogurte natural com frutos secos e mel.',
-              en: 'Natural yogurt with nuts and honey.',
+              pt: 'Cenouras baby com húmus simples.',
+              en: 'Baby carrots with simple hummus.',
             ),
           ),
           Meal(
@@ -2594,10 +2779,8 @@ class MealPlanGenerator {
               en: 'Lunch ~${lunchCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Tigela buda com tofu, batata-doce assada, couve roxa e molho tahini.',
-              en:
-                  'Buddha bowl with tofu, roasted sweet potato, red cabbage and tahini dressing.',
+              pt: 'Wrap integral com ovos cozidos, alface e molho de iogurte.',
+              en: 'Whole-wheat wrap with boiled eggs, lettuce, and yogurt dressing.',
             ),
           ),
           Meal(
@@ -2607,8 +2790,8 @@ class MealPlanGenerator {
               en: 'Afternoon snack ~${snackCaloriesEach} kcal',
             ),
             description: const LocalizedText(
-              pt: 'Pêra com queijo quark magro e canela.',
-              en: 'Pear with low-fat quark cheese and cinnamon.',
+              pt: 'Maçã fatiada com manteiga de amendoim.',
+              en: 'Sliced apple with peanut butter.',
             ),
           ),
           Meal(
@@ -2618,14 +2801,11 @@ class MealPlanGenerator {
               en: 'Dinner ~${dinnerCalories} kcal',
             ),
             description: const LocalizedText(
-              pt:
-                  'Peito de peru assado com couscous integral e salada mediterrânica.',
-              en:
-                  'Roasted turkey breast with whole-grain couscous and Mediterranean salad.',
+              pt: 'Sopa rápida de legumes com pão integral torrado.',
+              en: 'Quick vegetable soup with toasted whole-grain bread.',
             ),
           ),
         ];
-
     final templates = [templateOne, templateTwo, templateThree];
 
     return List.generate(days.length, (index) {
@@ -2706,6 +2886,8 @@ class MealPreferenceAdapter {
     }
 
     final entries = preferences.entries.toList();
+    final labelSet = entries.map((entry) => entry.value).toSet();
+    final normalizedTokens = entries.map((entry) => entry.key).toSet();
     final List<MealPlanDay> updatedDays = [];
     final matched = <String>{};
     var changed = false;
@@ -2730,15 +2912,177 @@ class MealPreferenceAdapter {
           changed = true;
           break;
         }
-        updatedMeals.add(replacement ?? meal);
+
+        if (replacement == null) {
+          replacement = _safeReplacement(meal, labelSet);
+          changed = true;
+        } else if (_containsAvoidedTokens(replacement, normalizedTokens)) {
+          replacement = _safeReplacement(replacement, labelSet);
+          changed = true;
+        }
+
+        updatedMeals.add(replacement);
+      }
+      if (labelSet.isNotEmpty) {
+        matched.addAll(labelSet);
       }
       updatedDays.add(day.copyWith(meals: updatedMeals));
     }
 
+    if (!changed && labelSet.isNotEmpty) {
+      final fallbackPlan = _generateFallbackPlan(
+        basePlan: basePlan,
+        preferenceLabels: labelSet,
+      );
+      return MealPreferenceResult(
+        mealPlan: fallbackPlan,
+        matched: labelSet,
+      );
+    }
+
     return MealPreferenceResult(
-      mealPlan: changed ? updatedDays : basePlan,
-      matched: matched,
+      mealPlan: updatedDays,
+      matched: matched.isEmpty ? labelSet : matched,
     );
+  }
+
+  static List<MealPlanDay> _generateFallbackPlan({
+    required List<MealPlanDay> basePlan,
+    required Set<String> preferenceLabels,
+  }) {
+    return basePlan
+        .map((day) => day.copyWith(
+              meals: day.meals
+                  .map((meal) => _safeReplacement(meal, preferenceLabels))
+                  .toList(),
+            ))
+        .toList();
+  }
+
+  static bool _containsAvoidedTokens(Meal meal, Set<String> tokens) {
+    if (tokens.isEmpty) return false;
+    final titlePt = normalizeText(meal.title.pt);
+    final titleEn = normalizeText(meal.title.en);
+    final descPt = normalizeText(meal.description.pt);
+    final descEn = normalizeText(meal.description.en);
+    for (final token in tokens) {
+      if (titlePt.contains(token) || titleEn.contains(token) ||
+          descPt.contains(token) || descEn.contains(token)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static Meal _safeReplacement(Meal meal, Set<String> labels) {
+    final baseTitle = _fallbackTitleFor(meal);
+    final baseDescription = _fallbackDescriptions[meal.type] ??
+        const LocalizedText(
+          pt: 'Refeição simples e equilibrada para apoiar o teu objetivo.',
+          en: 'Balanced, simple meal to support your goal.',
+        );
+    final scaledTitle = _scaleCaloriesTitle(baseTitle);
+    final updatedDescription = _augmentDescription(baseDescription, labels);
+    return meal.copyWith(
+      title: scaledTitle,
+      description: updatedDescription,
+    );
+  }
+
+  static LocalizedText _fallbackTitleFor(Meal meal) {
+    final calories = _extractCalories(meal.title.pt) ?? _extractCalories(meal.title.en);
+    final pt = calories != null
+        ? 'Opção ajustada ~${calories} kcal'
+        : 'Opção ajustada';
+    final en = calories != null
+        ? 'Adjusted option ~${calories} kcal'
+        : 'Adjusted option';
+    return LocalizedText(pt: pt, en: en);
+  }
+
+  static LocalizedText _scaleCaloriesTitle(LocalizedText title) {
+    return LocalizedText(
+      pt: _scaleCaloriesString(title.pt, isPortuguese: true),
+      en: _scaleCaloriesString(title.en, isPortuguese: false),
+    );
+  }
+
+  static String _scaleCaloriesString(String source, {required bool isPortuguese}) {
+    if (source.contains('porção extra') || source.toLowerCase().contains('extra serving')) {
+      return source;
+    }
+    final regex = RegExp(r'~(\d+)\s*kcal');
+    final match = regex.firstMatch(source);
+    if (match != null) {
+      final value = int.tryParse(match.group(1)!);
+      if (value != null) {
+        final scaled = ((value * 1.3) / 10).round() * 10;
+        return source.replaceFirst(match.group(0)!, '~${scaled} kcal');
+      }
+    }
+    final suffix = isPortuguese ? ' (porção extra)' : ' (extra serving)';
+    return source.contains('(') ? source : source + suffix;
+  }
+
+  static LocalizedText _augmentDescription(
+    LocalizedText description,
+    Set<String> labels,
+  ) {
+    final hasPt = description.pt.contains('porção extra');
+    final hasEn = description.en.toLowerCase().contains('extra serving');
+    final labelPt = labels.isEmpty
+        ? 'as tuas preferências'
+        : _formatLabels(labels, isPortuguese: true);
+    final labelEn = labels.isEmpty
+        ? 'your preferences'
+        : _formatLabels(labels, isPortuguese: false);
+    return LocalizedText(
+      pt: hasPt
+          ? description.pt
+          : '${description.pt} Acrescenta uma porção extra para cumprir as calorias recomendadas (evitando: ${labelPt}).',
+      en: hasEn
+          ? description.en
+          : '${description.en} Add an extra serving to meet the calorie target (avoiding: ${labelEn}).',
+    );
+  }
+
+  static String _formatLabels(Set<String> labels, {required bool isPortuguese}) {
+    if (labels.isEmpty) return '';
+    final list = labels.toList();
+    if (list.length == 1) return list.first;
+    final head = list.sublist(0, list.length - 1).join(', ');
+    final tail = list.last;
+    return isPortuguese ? '$head e $tail' : '$head and $tail';
+  }
+
+  static const Map<MealTime, LocalizedText> _fallbackDescriptions = {
+    MealTime.breakfast: LocalizedText(
+      pt: 'Iogurte natural com aveia, frutos secos simples e fruta da época cortada.',
+      en: 'Plain yogurt with oats, simple nuts, and sliced seasonal fruit.',
+    ),
+    MealTime.snack: LocalizedText(
+      pt: 'Bolachas integrais com queijo fresco batido e um punhado de frutos secos.',
+      en: 'Whole-grain crackers with whipped cottage cheese and a handful of nuts.',
+    ),
+    MealTime.lunch: LocalizedText(
+      pt: 'Bowl quente com arroz integral, legumes salteados e proteína magra grelhada.',
+      en: 'Warm bowl with brown rice, sautéed vegetables, and grilled lean protein.',
+    ),
+    MealTime.afternoonSnack: LocalizedText(
+      pt: 'Batido rápido de fruta com bebida vegetal e sementes de chia.',
+      en: 'Quick fruit smoothie with plant-based milk and chia seeds.',
+    ),
+    MealTime.dinner: LocalizedText(
+      pt: 'Sopa leve de legumes acompanhada por pão integral torrado e ovo cozido.',
+      en: 'Light vegetable soup served with toasted whole-grain bread and a boiled egg.',
+    ),
+  };
+
+  static int? _extractCalories(String text) {
+    final regex = RegExp(r'~(\d+)');
+    final match = regex.firstMatch(text);
+    if (match == null) return null;
+    return int.tryParse(match.group(1)!);
   }
 
   static MealSwap? _findSwap(String normalizedPreference) {
